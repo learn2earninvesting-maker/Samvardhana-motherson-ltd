@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOTHERSON — Institutional Equity Research Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --navy:#0F1F3D; --orange:#E8701A; --green:#16A34A; --red:#DC2626; --amber:#D97706; --blue:#1D4ED8;
+  --bg:#F8F9FC; --card-bg:#FFFFFF; --card-border:#E2E8F0; --text:#1E293B; --text-muted:#64748B;
+  --nav-bg:#0F1F3D; --nav-text:#FFFFFF; --table-header:#F1F5F9; --table-stripe:#F8FAFC;
+  --table-highlight:#FFF7ED; --shadow:0 1px 3px rgba(0,0,0,0.07);
+}
+[data-theme="dark"] {
+  --bg:#0F172A; --card-bg:#1E293B; --card-border:#334155; --text:#E2E8F0; --text-muted:#94A3B8;
+  --nav-bg:#020817; --table-header:#1E293B; --table-stripe:#172033; --table-highlight:#2D1A06;
+  --shadow:0 1px 3px rgba(0,0,0,0.3);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.6;transition:background .2s,color .2s}
+.top-bar{position:sticky;top:0;z-index:100;background:var(--nav-bg)}
+.top-bar-inner{display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
+.brand{color:#fff;font-size:13px;font-weight:700;white-space:nowrap}.brand span{color:var(--orange)}
+.theme-btn{background:none;border:1px solid #475569;color:#fff;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+.tab-nav{display:flex;overflow-x:auto;background:var(--nav-bg);border-bottom:2px solid #1E3A5F;padding:0 8px;gap:2px;scrollbar-width:none}
+.tab-nav::-webkit-scrollbar{display:none}
+.tab-btn{background:none;border:none;color:#94A3B8;padding:10px 13px;cursor:pointer;font-size:12px;white-space:nowrap;border-bottom:2px solid transparent;transition:all .15s}
+.tab-btn.active,.tab-btn:hover{color:#fff;border-bottom-color:var(--orange)}
+.tab-btn.active{color:var(--orange);font-weight:700}
+.tab-pane{display:none;padding:20px 16px;max-width:1200px;margin:0 auto}
+.tab-pane.active{display:block}
+.sh{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--orange);border-left:4px solid var(--orange);padding-left:10px;border-bottom:1px solid var(--card-border);padding-bottom:6px;margin:24px 0 14px}
+.sh:first-child{margin-top:0}
+.card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;padding:16px;box-shadow:var(--shadow);margin-bottom:16px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:16px}
+.kcard{background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;padding:14px;text-align:center;box-shadow:var(--shadow)}
+.klabel{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:4px}
+.kval{font-size:21px;font-weight:700;font-family:monospace;color:var(--navy)}
+[data-theme="dark"] .kval{color:#E2E8F0}
+.ksub{font-size:11px;color:var(--text-muted);margin-top:2px}
+.spark{display:block;margin:5px auto 0;width:80px;height:26px}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.b-high{background:#FEE2E2;color:#991B1B}.b-med{background:#FEF3C7;color:#92400E}.b-low{background:#DCFCE7;color:#166534}.b-opt{background:#DBEAFE;color:#1E40AF}
+.b-buy{background:#DCFCE7;color:#166534}.b-acc{background:#FED7AA;color:#9A3412}.b-watch{background:#FEF3C7;color:#92400E}.b-avoid{background:#E2E8F0;color:#1E293B}
+.b-green{background:#DCFCE7;color:#166534}.b-red{background:#FEE2E2;color:#991B1B}.b-amber{background:#FEF3C7;color:#92400E}.b-blue{background:#DBEAFE;color:#1E40AF}
+.b-clean{background:#DCFCE7;color:#166534}.b-aflag{background:#FEF3C7;color:#92400E}.b-rflag{background:#FEE2E2;color:#991B1B}
+.b-bull{background:#DCFCE7;color:#166534}.b-bear{background:#FEE2E2;color:#991B1B}.b-neutral{background:#FEF3C7;color:#92400E}
+.b-hiliq{background:#DCFCE7;color:#166534}.b-adliq{background:#DBEAFE;color:#1E40AF}.b-loliq{background:#FEF3C7;color:#92400E}
+.tw{overflow-x:auto;border-radius:8px;border:1px solid var(--card-border);margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:var(--table-header);padding:10px 14px;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);font-weight:600;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--card-border);white-space:nowrap;font-family:monospace}
+td.lbl{font-family:system-ui;font-weight:600;color:var(--text);white-space:normal}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:var(--table-stripe)}
+td.hl,th.hl{background:var(--table-highlight)!important;font-weight:700;color:var(--orange)}
+td.pos{color:var(--green);font-weight:600}td.neg{color:var(--red);font-weight:600}
+.cw{position:relative;background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;padding:16px;margin-bottom:16px}
+.ct{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:10px}
+.cc{position:relative;width:100%;height:270px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:768px){.two,.three{grid-template-columns:1fr}}
+.scen{border-radius:10px;padding:16px;text-align:center}
+.sc-bear{background:#FEF2F2;border:1px solid #FECACA}.sc-base{background:#FFF7ED;border:1px solid #FED7AA}.sc-bull{background:#F0FDF4;border:1px solid #BBF7D0}
+.sc-lbl{font-size:12px;text-transform:uppercase;font-weight:700;letter-spacing:.1em;margin-bottom:8px}
+.sc-price{font-size:26px;font-weight:800;font-family:monospace}
+.sc-bear .sc-lbl{color:#991B1B}.sc-base .sc-lbl{color:#9A3412}.sc-bull .sc-lbl{color:#166534}
+.sc-bear .sc-price{color:#DC2626}.sc-base .sc-price{color:#D97706}.sc-bull .sc-price{color:#16A34A}
+.sc-desc{font-size:12px;margin-top:6px;color:var(--text-muted)}
+.tc{background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;padding:16px;margin-bottom:12px}
+.t-title{font-size:15px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.t-desc{font-size:14px;color:var(--text-muted);margin-bottom:8px;line-height:1.6}
+.t-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
+.t-up{color:var(--green);font-weight:700}.t-bear{color:var(--red);font-style:italic}
+.ev-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--card-border)}
+.ev-date{min-width:78px;font-size:12px;color:var(--text-muted);font-weight:600;padding-top:2px}
+.ev-head{font-size:14px;font-weight:700;margin-bottom:2px}.ev-note{font-size:13px;color:var(--text-muted);line-height:1.5}
+.cc-hm{display:grid;grid-template-columns:repeat(3,80px);gap:4px;margin:12px 0}
+.hmc{padding:10px 4px;border-radius:6px;text-align:center;font-size:10px;font-weight:700}
+.hm-h{background:#FCA5A5;color:#7F1D1D}.hm-m{background:#FDE68A;color:#78350F}.hm-l{background:#BBF7D0;color:#14532D}
+.thesis{background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;padding:20px;line-height:1.8;margin-bottom:16px}
+.thesis p{margin-bottom:12px}
+.verd{text-align:center;padding:18px;font-size:18px;font-weight:800;border-radius:10px;letter-spacing:.08em}
+.qa-block{background:var(--table-stripe);border-radius:8px;padding:12px;margin-bottom:8px;font-size:14px}
+.qa-q{color:var(--text-muted);font-weight:600;margin-bottom:4px}.qa-a{color:var(--text);line-height:1.5}
+/* Technical specific */
+.price-strip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.ps-item{background:var(--card-bg);border:1px solid var(--card-border);border-radius:8px;padding:10px 14px;min-width:130px}
+.ps-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted)}
+.ps-val{font-size:18px;font-weight:800;font-family:monospace;color:var(--text)}
+.entry-zone{border-radius:8px;padding:12px 16px;margin-bottom:8px;border-left:4px solid}
+.ez-sbuy{background:#F0FDF4;border-color:#16A34A}.ez-acc{background:#FFF7ED;border-color:#E8701A}
+.ez-hold{background:#EFF6FF;border-color:#1D4ED8}.ez-red{background:#FEF3C7;border-color:#D97706}.ez-avoid{background:#FEF2F2;border-color:#DC2626}
+.tech-disc{background:#FEF3C7;border:1px solid #FDE68A;border-radius:8px;padding:12px 16px;margin:12px 0;font-size:13px;color:#78350F;line-height:1.6}
+/* Liquidity specific */
+.liq-badge-row{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.disclaimer{background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:12px 16px;margin-top:24px;font-size:12px;color:#92400E;line-height:1.6}
+[data-theme="dark"] .disclaimer{background:#1C1007;border-color:#78350F;color:#D97706}
+[data-theme="dark"] .tech-disc{background:#1C1A07;border-color:#78350F;color:#D97706}
+@media print{.top-bar,.tab-nav,.theme-btn{display:none!important}.tab-pane{display:block!important;page-break-before:always}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <div class="top-bar-inner">
+    <div class="brand"><span>MOTHERSON</span> · Samvardhana Motherson International Ltd · Equity Research</div>
+    <button class="theme-btn" onclick="toggleTheme()">☀ / ☾</button>
+  </div>
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="showTab(0)">Exec Summary</button>
+    <button class="tab-btn" onclick="showTab(1)">Overview</button>
+    <button class="tab-btn" onclick="showTab(2)">Business</button>
+    <button class="tab-btn" onclick="showTab(3)">Industry</button>
+    <button class="tab-btn" onclick="showTab(4)">Financials</button>
+    <button class="tab-btn" onclick="showTab(5)">Growth</button>
+    <button class="tab-btn" onclick="showTab(6)">Estimates</button>
+    <button class="tab-btn" onclick="showTab(7)">Forensics</button>
+    <button class="tab-btn" onclick="showTab(8)">Valuation</button>
+    <button class="tab-btn" onclick="showTab(9)">Thesis</button>
+    <button class="tab-btn" onclick="showTab(10)">Risks</button>
+    <button class="tab-btn" onclick="showTab(11)">Concall</button>
+    <button class="tab-btn" onclick="showTab(12)">Cap. Alloc.</button>
+    <button class="tab-btn" onclick="showTab(13)">Ownership</button>
+    <button class="tab-btn" onclick="showTab(14)">Events</button>
+    <button class="tab-btn" onclick="showTab(15)">Liquidity</button>
+    <button class="tab-btn" onclick="showTab(16)">Technical</button>
+  </div>
+</div>
+
+<!-- ===== TAB 0 — EXEC SUMMARY ===== -->
+<div class="tab-pane active" id="tab-0">
+  <div class="sh">Investment Verdict</div>
+  <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px">
+    <span class="badge b-acc" style="font-size:17px;padding:8px 22px">ACCUMULATE</span>
+    <span style="font-size:30px;font-weight:800;font-family:monospace;color:var(--orange)">6.5 / 10</span>
+    <span style="font-size:13px;color:var(--text-muted);max-width:420px">India's largest auto ancillary, with USD 88B+ order book, AAA credit, and a clear Vision 2030 roadmap. Near-term headwinds (European auto, margin ramp, promoter dilution) create an attractive entry window ahead of a structural re-rating.</span>
+  </div>
+  <div class="sh">Key Performance Indicators</div>
+  <div class="kgrid">
+    <div class="kcard"><div class="klabel">CMP (Mar 2026)</div><div class="kval">₹117</div><div class="ksub">52W: ₹71.5 – ₹136</div><svg class="spark" viewBox="0 0 80 26"><polyline points="0,20 13,18 26,22 40,13 53,15 66,9 80,11" fill="none" stroke="#E8701A" stroke-width="2"/></svg></div>
+    <div class="kcard"><div class="klabel">Market Cap</div><div class="kval">₹1.24L Cr</div><div class="ksub">Large Cap · Nifty 100</div><svg class="spark" viewBox="0 0 80 26"><polyline points="0,24 13,21 26,19 40,15 53,13 66,9 80,7" fill="none" stroke="#16A34A" stroke-width="2"/></svg></div>
+    <div class="kcard"><div class="klabel">P/E (TTM)</div><div class="kval">35.0x</div><div class="ksub">FY27E P/E: 21.7x</div><svg class="spark" viewBox="0 0 80 26"><polyline points="0,8 13,12 26,6 40,13 53,17 66,15 80,13" fill="none" stroke="#D97706" stroke-width="2"/></svg></div>
+    <div class="kcard"><div class="klabel">ROE / ROCE</div><div class="kval">12.2%</div><div class="ksub">ROCE: 13.7%</div><svg class="spark" viewBox="0 0 80 26"><polyline points="0,24 13,25 26,25 40,22 53,19 66,15 80,13" fill="none" stroke="#16A34A" stroke-width="2"/></svg></div>
+    <div class="kcard"><div class="klabel">Net D/EBITDA</div><div class="kval">1.1x</div><div class="ksub">D/E: 0.49 | AAA rated</div><svg class="spark" viewBox="0 0 80 26"><polyline points="0,10 13,12 26,14 40,17 53,15 66,11 80,9" fill="none" stroke="#1D4ED8" stroke-width="2"/></svg></div>
+    <div class="kcard"><div class="klabel">Revenue FY25</div><div class="kval">₹1.14L Cr</div><div class="ksub">+15% YoY | 3Y CAGR 21%</div><svg class="spark" viewBox="0 0 80 26"><polyline points="0,26 13,24 26,21 40,18 53,14 66,9 80,5" fill="none" stroke="#16A34A" stroke-width="2"/></svg></div>
+  </div>
+  <div class="sh">Bear / Base / Bull Scenarios (12-Month)</div>
+  <div class="three">
+    <div class="scen sc-bear"><div class="sc-lbl">Bear</div><div class="sc-price">₹85</div><div class="sc-desc">EPS ₹3.2 × 26x. European auto worsens, margin recovery stalls. ~27% downside.</div></div>
+    <div class="scen sc-base"><div class="sc-lbl">Base</div><div class="sc-price">₹135</div><div class="sc-desc">EPS ₹3.85 × 35x. Greenfields ramp, Vision 2030 on track. ~15% upside.</div></div>
+    <div class="scen sc-bull"><div class="sc-lbl">Bull</div><div class="sc-price">₹190</div><div class="sc-desc">EPS ₹5.0 × 38x. Yutaka integrates, non-auto >15% revenue. ~62% upside.</div></div>
+  </div>
+  <div class="sh">Top Catalysts & Risks</div>
+  <div class="two">
+    <div class="card">
+      <div class="klabel" style="margin-bottom:8px">Top Catalysts</div>
+      <div style="display:flex;flex-direction:column;gap:7px;font-size:14px">
+        <div><span class="badge b-green">+</span> USD 88B+ order book — 5-6 yr revenue visibility</div>
+        <div><span class="badge b-green">+</span> Yutaka Giken (USD 1.2B rev) — closes H1 FY27</div>
+        <div><span class="badge b-green">+</span> Non-auto (aerospace +20%, CE 2.5x) scaling fast</div>
+        <div><span class="badge b-green">+</span> EBITDA margin expanding toward 10.5%+ FY28</div>
+        <div><span class="badge b-green">+</span> ICRA/CRISIL AAA — cheapest debt cost in sector</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="klabel" style="margin-bottom:8px">Top Risks</div>
+      <div style="display:flex;flex-direction:column;gap:7px;font-size:14px">
+        <div><span class="badge b-red">!</span> Promoter: 64.8% → 48.6% in 2.5 years</div>
+        <div><span class="badge b-red">!</span> European auto slowdown (24% of revenue)</div>
+        <div><span class="badge b-red">!</span> Thin PAT margin (~3.6%) limits FCF</div>
+        <div><span class="badge b-amber">~</span> US tariff uncertainty (20% revenue)</div>
+        <div><span class="badge b-amber">~</span> Serial acquisition integration complexity</div>
+      </div>
+    </div>
+  </div>
+  <div class="disclaimer">Data sourced from Screener.in, BSE filings, motherson.com, ICRA, CRISIL, public analyst reports. Not SEBI-registered investment advice. Verify all figures before making investment decisions.</div>
+</div>
+
+<!-- ===== TAB 1 — OVERVIEW ===== -->
+<div class="tab-pane" id="tab-1">
+  <div class="sh">Company Description</div>
+  <div class="card">
+    <p style="margin-bottom:10px"><strong>Samvardhana Motherson International Limited (SAMIL)</strong> is India's largest automotive component manufacturer and one of the world's leading specialised auto ancillary companies. Founded in 1975 by Vivek Chaand Sehgal, incorporated in 1986 as a JV with Sumitomo Wiring Systems of Japan, headquartered in Noida, Uttar Pradesh (CIN: L35106MH1986PLC284510). Listed on NSE (MOTHERSON) and BSE (517334).</p>
+    <p style="margin-bottom:10px">Over five decades SAMIL has grown from a single-product domestic supplier to a global DEMAL (Design, Engineering, Manufacturing, Assembly, Logistics) specialist with operations across 44 countries, 350+ plants, and 190,000+ employees. It serves the world's leading OEMs including Mercedes-Benz, BMW, VW, Maruti Suzuki, Honda, Daimler Trucks, and Ford.</p>
+    <p>The company follows a disciplined <strong>3CX10 diversification model</strong> — no customer, country, or component exceeds 10% of revenue — providing exceptional resilience. Renamed in 2022 after demerging India wiring harness operations into Motherson Sumi Wiring India Ltd (MSUMI) to unlock value and sharpen international focus.</p>
+  </div>
+  <div class="sh">Revenue Segment Mix (FY25 Est.)</div>
+  <div class="tw"><table><thead><tr><th>Segment</th><th>Revenue (₹ Cr)</th><th>Mix %</th><th>Key Products</th></tr></thead><tbody>
+    <tr><td class="lbl">Modules & Polymer Products</td><td>~57,500</td><td>51%</td><td>Bumpers, cockpits, door panels, sunroofs, instrument panels</td></tr>
+    <tr><td class="lbl">Wiring Harness</td><td>~29,500</td><td>26%</td><td>Auto wiring harnesses, HV EV cables</td></tr>
+    <tr><td class="lbl">Vision Systems</td><td>~16,600</td><td>15%</td><td>ORVM, CMS cameras, ADAS mirrors</td></tr>
+    <tr><td class="lbl">Emerging / Non-Auto</td><td>~10,100</td><td>9%</td><td>Aerospace, consumer electronics, machining, medical</td></tr>
+  </tbody></table></div>
+  <div class="sh">Geographic Mix (FY25 Est.)</div>
+  <div class="tw"><table><thead><tr><th>Region</th><th>Revenue Mix</th><th>Key Clients</th></tr></thead><tbody>
+    <tr><td class="lbl">India</td><td>~20%</td><td>Maruti Suzuki, Mahindra, Tata, Honda India</td></tr>
+    <tr><td class="lbl">USA</td><td>~20%</td><td>Ford, PACCAR, Stellantis</td></tr>
+    <tr><td class="lbl">Germany</td><td>~17%</td><td>BMW, Mercedes-Benz, Volkswagen, Audi, Porsche</td></tr>
+    <tr><td class="lbl">China</td><td>~11%</td><td>JV clients; VW China, BMW China</td></tr>
+    <tr><td class="lbl">Spain / Rest Europe</td><td>~14%</td><td>SEAT, Renault, Volvo Car</td></tr>
+    <tr><td class="lbl">Others (40+ countries)</td><td>~18%</td><td>Diverse OEM base; Japan (Yutaka)</td></tr>
+  </tbody></table></div>
+  <div class="sh">Recent Milestones</div>
+  <div class="card">
+    <div class="ev-item"><div class="ev-date">Mar 2026</div><div><div class="ev-head">Yutaka Autoparts India closed; JPY tender offer settled</div><div class="ev-note">Part of USD 1.2B Yutaka Giken Japan acquisition; full closure expected H1 FY27.</div></div></div>
+    <div class="ev-item"><div class="ev-date">Dec 2025</div><div><div class="ev-head">ICRA AAA reaffirmed; rated amount ↑ ₹3,250 Cr → ₹5,850 Cr</div><div class="ev-note">Expanded borrowing headroom for Vision 2030 M&A pipeline.</div></div></div>
+    <div class="ev-item"><div class="ev-date">Sep 2025</div><div><div class="ev-head">Vision 2030 unveiled — USD 108B gross revenue by FY30</div><div class="ev-note">13% CAGR target; non-auto to be 15%+ revenue; 40% dividend payout aspirational.</div></div></div>
+    <div class="ev-item"><div class="ev-date">Jun 2025</div><div><div class="ev-head">First captive solar commissioned — UP</div><div class="ev-note">Sustainability; aligns with European OEM ESG procurement mandates.</div></div></div>
+    <div class="ev-item"><div class="ev-date">May 2025</div><div><div class="ev-head">FY25 results — best-ever revenue ₹1.14L Cr; PAT +40% YoY</div><div class="ev-note">50th anniversary milestone; order book USD 88B+.</div></div></div>
+  </div>
+  <div class="disclaimer">Data sourced from public sources. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 2 — BUSINESS ===== -->
+<div class="tab-pane" id="tab-2">
+  <div class="sh">Segment Revenue Trend (₹ Cr)</div>
+  <div class="cw"><div class="ct">Stacked Revenue by Division FY22–FY25</div><div class="cc"><canvas id="segChart"></canvas></div></div>
+  <div class="sh">Economic Moat — 6 Drivers</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:11px;font-size:14px">
+    <div><strong>1. 3CX10 Diversification Model</strong> — No single customer, country, or component >10% revenue. Structural resilience that no peer has replicated at scale.</div>
+    <div><strong>2. Sticky OEM Programme Contracts</strong> — 4–6 year supply programmes; once tooling and PPAP validation done, switching cost is prohibitive. Multi-decade relationships with Mercedes, BMW, VW, Maruti.</div>
+    <div><strong>3. Full DEMAL Capability</strong> — Design-to-logistics capability allows SAMIL to walk with OEMs from concept to mass production, unlike component-only peers.</div>
+    <div><strong>4. Zero-Distance Manufacturing</strong> — 350+ plants globally, each near an OEM assembly line. Lowest logistics cost, pull-schedule compliance, and working capital in class.</div>
+    <div><strong>5. USD 88B+ Order Book Visibility</strong> — 5–6 years revenue visibility; 22% already EV-platform business — ensuring smooth ICE-to-EV transition with same customers.</div>
+    <div><strong>6. Proven Acquisition Capability</strong> — 30+ acquisitions in 15 years. "Adopt and improve" model: enter → achieve 40% EBITDA target over 3 years. AAA credit enables cheapest acquisition financing.</div>
+  </div>
+  <div class="sh">Management Team</div>
+  <div class="tw"><table><thead><tr><th>Name</th><th>Role</th><th>Background</th></tr></thead><tbody>
+    <tr><td class="lbl">Vivek Chaand Sehgal</td><td>Chairman & Founder</td><td>Founded Motherson 1975 with ₹1,000; architect of global strategy; Forbes billionaire</td></tr>
+    <tr><td class="lbl">Laksh Vaaman Sehgal</td><td>Director & Vice Chairman</td><td>2nd generation; led non-auto diversification; Vision 2030 architect</td></tr>
+    <tr><td class="lbl">Pankaj Mital</td><td>COO & WTD</td><td>30+ years Motherson; greenfield execution head; operational excellence</td></tr>
+    <tr><td class="lbl">Kunal Malani</td><td>CFO</td><td>Manages multi-currency 44-country balance sheet; led AAA rating journey</td></tr>
+    <tr><td class="lbl">Rajat Jain</td><td>COO, Vision Systems</td><td>Leading CMS / ADAS camera market expansion globally</td></tr>
+  </tbody></table></div>
+  <div class="sh">Greenfield Pipeline</div>
+  <div class="tw"><table><thead><tr><th>Location</th><th>Division</th><th>Status</th><th>Revenue Potential</th></tr></thead><tbody>
+    <tr><td class="lbl">Mexico</td><td>Wiring Harness</td><td>Commenced</td><td>~₹2,000 Cr run-rate</td></tr>
+    <tr><td class="lbl">India (Gujarat, Haryana)</td><td>Wiring Harness</td><td>Operational FY26 H1</td><td>₹2,100 Cr at full util.</td></tr>
+    <tr><td class="lbl">Eastern Europe</td><td>Modules & Polymers</td><td>Under construction</td><td>~₹3,000 Cr</td></tr>
+    <tr><td class="lbl">India (UP)</td><td>Consumer Electronics</td><td>Q3 FY27 launch</td><td>Scaling 2x+</td></tr>
+    <tr><td class="lbl">Morocco / Tunisia</td><td>Aerospace (AD Industries)</td><td>Operational</td><td>USD 1.6B order backlog</td></tr>
+  </tbody></table></div>
+  <div class="disclaimer">Data sourced from public sources. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 3 — INDUSTRY ===== -->
+<div class="tab-pane" id="tab-3">
+  <div class="sh">Global Auto Ancillary Market</div>
+  <div class="card"><p>Global auto components TAM ~USD 2.5–3.0 trillion (2025), growing 4–5% CAGR. India auto ancillary ~₹6.5–7.0L Cr (FY25), growing 8–10% CAGR driven by PLI, EV localisation, and export. SAMIL at USD ~25B net revenue holds ~1% global share — significant scale, yet room to grow vs Bosch (~USD 50B) or Continental (~USD 45B).</p></div>
+  <div class="sh">Peer Comparison</div>
+  <div class="tw"><table><thead><tr><th>Company</th><th>Mkt Cap (₹Cr)</th><th>P/E</th><th>P/B</th><th>Rev CAGR 3Y</th><th>PAT Margin</th><th>ROE</th><th>D/E</th></tr></thead><tbody>
+    <tr><td class="lbl" style="color:var(--orange);font-weight:800">MOTHERSON</td><td class="hl">1,23,645</td><td class="hl">35.0</td><td>3.3</td><td class="pos">21%</td><td>3.6%</td><td>12.2%</td><td>0.49</td></tr>
+    <tr><td class="lbl">Bosch India</td><td>78,000</td><td>42.0</td><td>5.8</td><td>12%</td><td>9.2%</td><td>16.8%</td><td>0.00</td></tr>
+    <tr><td class="lbl">UNO Minda</td><td>34,000</td><td>48.0</td><td>7.2</td><td>24%</td><td>4.8%</td><td>17.0%</td><td>0.21</td></tr>
+    <tr><td class="lbl">Bharat Forge</td><td>29,000</td><td>52.0</td><td>6.5</td><td>19%</td><td>8.2%</td><td>14.5%</td><td>0.65</td></tr>
+    <tr><td class="lbl">Sona BLW</td><td>21,000</td><td>55.0</td><td>9.8</td><td>28%</td><td>16.5%</td><td>22.0%</td><td>0.10</td></tr>
+    <tr><td class="lbl">Peer Median</td><td>---</td><td>47.0</td><td>6.3</td><td>19%</td><td>7.8%</td><td>16.6%</td><td>0.17</td></tr>
+  </tbody></table></div>
+  <div class="sh">Market Share — India Auto Ancillary Large Caps</div>
+  <div class="cw"><div class="ct">Market Cap Share — Listed Large/Mid Cap Auto Ancillary</div><div class="cc" style="height:230px"><canvas id="peerDonut"></canvas></div></div>
+  <div class="sh">Industry Tailwinds</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px;font-size:14px">
+    <div><span class="badge b-high">HIGH</span> <strong>EV Content Upside:</strong> 22% booked biz is EV. HV wiring 2-3x ICE content/vehicle. Direct structural tailwind as EV % of revenue grows 11% → 20%+ by FY28.</div>
+    <div><span class="badge b-high">HIGH</span> <strong>India Manufacturing CAGR:</strong> PLI-driven auto exports targeting USD 30-35B by FY28. SAMIL benefits as largest supplier to Indian OEMs with export-integrated chains.</div>
+    <div><span class="badge b-med">MEDIUM</span> <strong>Aerospace Scale:</strong> USD 1.6B order backlog (+20% YoY). 15%+ EBITDA margins — double auto. AD Industries (Morocco/Tunisia/France) platform.</div>
+    <div><span class="badge b-med">MEDIUM</span> <strong>Consumer Electronics:</strong> Revenue 2.5x in 2 yrs; 3rd facility Q3 FY27. Reduces auto cyclicality.</div>
+    <div><span class="badge b-opt">OPTIONALITY</span> <strong>ADAS & CMS Camera Mandates:</strong> EU/India NCAP making camera systems compulsory in new vehicles. Multi-year regulatory tailwind for Vision Systems.</div>
+  </div>
+  <div class="sh">Industry Headwinds</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px;font-size:14px">
+    <div><span class="badge b-high">HIGH</span> <strong>European Auto Weakness:</strong> Germany + Spain ~24% revenue. VW plant closures, BEV demand softness, regulatory transition costs ongoing.</div>
+    <div><span class="badge b-high">HIGH</span> <strong>US Auto Tariffs:</strong> 20% revenue USA. 25% vehicle import tariff creates OEM capex cut risk; component pass-through uncertain.</div>
+    <div><span class="badge b-med">MEDIUM</span> <strong>China EV Disruption:</strong> BYD & Chinese OEMs displacing SAMIL's German OEM volumes in China. VW/BMW China exposure hurts.</div>
+    <div><span class="badge b-med">MEDIUM</span> <strong>Commodity Inflation:</strong> Copper, aluminium, polymers — volatile. SAMIL passes through with 3-6 month lag; temporary margin timing risk.</div>
+  </div>
+  <div class="disclaimer">Data sourced from public sources. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 4 — FINANCIALS ===== -->
+<div class="tab-pane" id="tab-4">
+  <div class="sh">10-Year Profit & Loss (₹ Cr)</div>
+  <div class="tw"><table><thead><tr><th class="lbl">Metric</th><th>FY16</th><th>FY17</th><th>FY18</th><th>FY19</th><th>FY20</th><th>FY21</th><th>FY22</th><th>FY23</th><th>FY24</th><th class="hl">FY25</th><th>TTM</th></tr></thead><tbody>
+    <tr><td class="lbl">Revenue</td><td>37,216</td><td>42,376</td><td>56,303</td><td>63,523</td><td>60,729</td><td>57,370</td><td>63,536</td><td>78,788</td><td>98,692</td><td class="hl">1,13,663</td><td>1,21,111</td></tr>
+    <tr><td class="lbl">EBITDA</td><td>3,548</td><td>4,171</td><td>5,128</td><td>5,348</td><td>4,654</td><td>4,370</td><td>4,476</td><td>6,251</td><td>9,322</td><td class="hl">10,552</td><td>10,755</td></tr>
+    <tr><td class="lbl">EBITDA %</td><td>9.5%</td><td>9.8%</td><td>9.1%</td><td>8.4%</td><td>7.7%</td><td>7.6%</td><td>7.0%</td><td>7.9%</td><td>9.4%</td><td class="hl">9.3%</td><td>8.9%</td></tr>
+    <tr><td class="lbl">Depreciation</td><td>1,087</td><td>1,059</td><td>1,575</td><td>2,058</td><td>2,721</td><td>2,926</td><td>2,958</td><td>3,136</td><td>3,810</td><td class="hl">4,493</td><td>4,982</td></tr>
+    <tr><td class="lbl">Interest</td><td>345</td><td>375</td><td>411</td><td>423</td><td>593</td><td>512</td><td>543</td><td>781</td><td>1,811</td><td class="hl">1,882</td><td>1,578</td></tr>
+    <tr><td class="lbl">PAT</td><td>1,774</td><td>2,172</td><td>2,260</td><td>2,098</td><td>1,294</td><td>1,569</td><td>1,182</td><td>1,670</td><td>3,020</td><td class="hl">4,146</td><td>3,639</td></tr>
+    <tr><td class="lbl">EPS (₹)</td><td>1.93</td><td>2.19</td><td>2.25</td><td>2.27</td><td>1.65</td><td>1.46</td><td>0.86</td><td>1.47</td><td>2.67</td><td class="hl">3.60</td><td>3.23</td></tr>
+  </tbody></table></div>
+  <div class="sh">Revenue & PAT Trend</div>
+  <div class="cw"><div class="ct">Revenue (₹ Cr) vs PAT (₹ Cr) — FY16–FY25</div><div class="cc"><canvas id="revPatChart"></canvas></div></div>
+  <div class="sh">EBITDA Margin Trend</div>
+  <div class="cw"><div class="ct">EBITDA Margin % — FY14–FY25</div><div class="cc" style="height:220px"><canvas id="ebitdaChart"></canvas></div></div>
+  <div class="sh">ROE & ROCE Trend</div>
+  <div class="cw"><div class="ct">ROE % vs ROCE % — FY14–FY25</div><div class="cc" style="height:220px"><canvas id="roeChart"></canvas></div></div>
+  <div class="sh">10-Year Balance Sheet (₹ Cr)</div>
+  <div class="tw"><table><thead><tr><th class="lbl">Metric</th><th>FY19</th><th>FY20</th><th>FY21</th><th>FY22</th><th>FY23</th><th>FY24</th><th class="hl">FY25</th><th>Sep'25</th></tr></thead><tbody>
+    <tr><td class="lbl">Total Assets</td><td>42,754</td><td>45,033</td><td>47,749</td><td>55,726</td><td>61,330</td><td>84,178</td><td class="hl">91,870</td><td>1,00,834</td></tr>
+    <tr><td class="lbl">Fixed Assets</td><td>18,423</td><td>20,750</td><td>20,099</td><td>21,411</td><td>23,147</td><td>30,122</td><td class="hl">33,181</td><td>35,581</td></tr>
+    <tr><td class="lbl">CWIP</td><td>1,067</td><td>852</td><td>877</td><td>1,310</td><td>1,478</td><td>2,498</td><td class="hl">2,646</td><td>3,127</td></tr>
+    <tr><td class="lbl">Borrowings</td><td>11,534</td><td>13,136</td><td>11,930</td><td>14,130</td><td>13,792</td><td>19,922</td><td class="hl">17,222</td><td>19,777</td></tr>
+    <tr><td class="lbl">Reserves</td><td>10,647</td><td>10,945</td><td>12,245</td><td>20,136</td><td>21,774</td><td>25,477</td><td class="hl">34,177</td><td>36,077</td></tr>
+  </tbody></table></div>
+  <div class="sh">Cash Flow Summary (₹ Cr)</div>
+  <div class="tw"><table><thead><tr><th class="lbl">Metric</th><th>FY20</th><th>FY21</th><th>FY22</th><th>FY23</th><th>FY24</th><th class="hl">FY25</th></tr></thead><tbody>
+    <tr><td class="lbl">CFO</td><td>6,352</td><td>5,051</td><td>2,463</td><td>4,643</td><td>7,569</td><td class="hl">6,286</td></tr>
+    <tr><td class="lbl">CFI</td><td>-2,220</td><td>-1,886</td><td>-2,304</td><td>-2,248</td><td>-6,644</td><td class="hl">-4,836</td></tr>
+    <tr><td class="lbl">CFF</td><td>-2,803</td><td>-2,098</td><td>-1,217</td><td>-2,734</td><td>1,281</td><td class="hl">-2,551</td></tr>
+    <tr><td class="lbl">CFO/PAT</td><td>4.91</td><td>3.22</td><td>2.08</td><td>2.78</td><td>2.51</td><td class="hl">1.52</td></tr>
+  </tbody></table></div>
+  <div class="sh">Working Capital Trend (Days)</div>
+  <div class="cw"><div class="ct">DSO / DIO / DPO (FY18–FY25)</div><div class="cc" style="height:220px"><canvas id="wcChart"></canvas></div></div>
+  <div class="disclaimer">Data sourced from Screener.in. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 5 — GROWTH ===== -->
+<div class="tab-pane" id="tab-5">
+  <div class="sh">CAGR Summary</div>
+  <div class="tw"><table><thead><tr><th>Metric</th><th>3Y CAGR</th><th>5Y CAGR</th><th>10Y CAGR</th><th>TTM</th></tr></thead><tbody>
+    <tr><td class="lbl">Revenue</td><td class="pos">21%</td><td class="pos">13%</td><td class="pos">13%</td><td class="pos">+9%</td></tr>
+    <tr><td class="lbl">PAT</td><td class="pos">60%</td><td class="pos">26%</td><td class="pos">15%</td><td class="neg">-15%</td></tr>
+    <tr><td class="lbl">EPS</td><td class="pos">35%</td><td class="pos">18%</td><td class="pos">12%</td><td class="neg">-10%</td></tr>
+  </tbody></table></div>
+  <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px">TTM PAT declining due to H1 FY26 greenfield ramp costs + rising depreciation. Management guides recovery in H2 FY26 and sharp improvement in FY27.</div>
+  <div class="sh">Growth Triggers</div>
+  <div class="tc"><div class="t-title"><span class="badge b-high">HIGH</span> Vision 2030 — USD 108B Gross Revenue by FY30</div><div class="t-desc">New 5-year plan targets USD 108B gross revenue by FY30 vs USD ~25B net FY25 — implying ~13% CAGR. Order book USD 88B+ provides 5-6 year revenue visibility. Vision 2025 targets were exceeded.</div><div class="t-meta"><span class="t-up">↑ ~₹40,000 Cr incremental revenue/year by FY30</span><span class="t-bear">Bear: European OEM weakness may slow execution; 40% PAT growth not guaranteed at scale.</span></div></div>
+  <div class="tc"><div class="t-title"><span class="badge b-high">HIGH</span> Yutaka Giken Acquisition (USD 1.2B Revenue)</div><div class="t-desc">Acquisition of Yutaka Giken (Honda-group supplier, Japan) closes H1 FY27. Precision metal components + Japanese OEM access. At SAMIL's 8-10% post-acquisition EBITDA ramp, adds ₹800+ Cr EBITDA over 3 years.</div><div class="t-meta"><span class="t-up">↑ ~₹10,000 Cr revenue; ₹800 Cr EBITDA accretion</span><span class="t-bear">Bear: Japan integration cultural complexity; Honda-group dependency.</span></div></div>
+  <div class="tc"><div class="t-title"><span class="badge b-high">HIGH</span> EV Content Upside — HV Wiring Harness</div><div class="t-desc">EVs carry 2-3x wiring harness content vs ICE. 22% of booked business is EV-platform. Already qualified on Mercedes EQS, BMW iX, VW ID series HV cables. Mix shift from 11% → 20%+ EV revenue is multi-year structural tailwind.</div><div class="t-meta"><span class="t-up">↑ ₹8,000–12,000 Cr wiring revenue by FY28</span><span class="t-bear">Bear: Global EV demand softness delays the mix shift timeline.</span></div></div>
+  <div class="tc"><div class="t-title"><span class="badge b-med">MEDIUM</span> Aerospace — USD 1.6B Backlog, +20% YoY</div><div class="t-desc">AD Industries Group (FY24 acquisition; France/Morocco/Tunisia) addresses aerospace OEMs with metal fabrication, machining, composites. Order book +20% YoY to USD 1.6B. Aerospace EBITDA 15%+ — double auto margins.</div><div class="t-meta"><span class="t-up">↑ USD 400-500M revenue; 15%+ margin accretive</span><span class="t-bear">Bear: Aerospace cyclical; Boeing supply chain issues; certification timelines.</span></div></div>
+  <div class="tc"><div class="t-title"><span class="badge b-med">MEDIUM</span> EBITDA Margin Expansion — 9% → 10.5%+</div><div class="t-desc">European restructuring 75-80% complete. 18 greenfield plants ramping. Interest burden declining (₹1,882 Cr FY25 → ₹1,578 Cr TTM). WC reduction opportunity ₹2,000 Cr. ROCE expected 14.2% → 16%+ by FY27.</div><div class="t-meta"><span class="t-up">↑ 1% margin on ₹1.24L Cr = ₹1,240 Cr EBITDA</span><span class="t-bear">Bear: European overcapacity limits pricing; depreciation still rising.</span></div></div>
+  <div class="tc"><div class="t-title"><span class="badge b-opt">OPTIONALITY</span> Consumer Electronics — 3rd Facility, 2.5x Revenue</div><div class="t-desc">CE revenue 2.5x in 2 years; 3rd facility Q3 FY27. FY26 target 14-16M units achieved in Q4. Reduces auto cyclicality and opens higher-volume manufacturing segment.</div><div class="t-meta"><span class="t-up">↑ ₹5,000+ Cr non-auto CE revenue by FY28</span><span class="t-bear">Bear: CE margin thin; intense competition from Chinese contract manufacturers.</span></div></div>
+  <div class="disclaimer">Data sourced from public sources. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 6 — ESTIMATES ===== -->
+<div class="tab-pane" id="tab-6">
+  <div class="sh">Consensus Estimates (21 Analysts)</div>
+  <div class="tw"><table><thead><tr><th>Metric</th><th>FY25A</th><th class="hl">FY26E</th><th>FY27E</th><th>FY28E</th></tr></thead><tbody>
+    <tr><td class="lbl">Revenue (₹ Cr)</td><td>1,13,663</td><td class="hl">1,24,000</td><td>~1,38,000</td><td>~1,56,000</td></tr>
+    <tr><td class="lbl">Revenue Growth</td><td>+15%</td><td class="hl">+9%</td><td>~+11%</td><td>~+13%</td></tr>
+    <tr><td class="lbl">EBITDA (₹ Cr)</td><td>10,552</td><td class="hl">~11,500</td><td>~13,500</td><td>~16,000</td></tr>
+    <tr><td class="lbl">EBITDA Margin</td><td>9.3%</td><td class="hl">~9.3%</td><td>~9.8%</td><td>~10.3%</td></tr>
+    <tr><td class="lbl">PAT (₹ Cr)</td><td>4,146</td><td class="hl">~4,360</td><td>~6,100</td><td>~7,500</td></tr>
+    <tr><td class="lbl">EPS (₹)</td><td>3.60</td><td class="hl">3.85</td><td>5.40</td><td>~6.70</td></tr>
+  </tbody></table></div>
+  <div class="cw"><div class="ct">Revenue & EPS Trend — FY23A to FY28E</div><div class="cc"><canvas id="estChart"></canvas></div></div>
+  <div class="sh">Guidance vs Consensus</div>
+  <div class="tw"><table><thead><tr><th>KPI</th><th>Management Guidance</th><th>Consensus</th><th>Verdict</th></tr></thead><tbody>
+    <tr><td class="lbl">FY26 Revenue Growth</td><td>~9–11%</td><td>+9% (₹1.24L Cr)</td><td><span class="badge b-green">IN LINE</span></td></tr>
+    <tr><td class="lbl">EBITDA Margin</td><td>9–10% near term; >10% FY27</td><td>9.3% FY26 → 9.8% FY27</td><td><span class="badge b-amber">SLIGHT MISS RISK</span></td></tr>
+    <tr><td class="lbl">FY26 Capex</td><td>₹6,000 Cr</td><td>₹6,000–6,500 Cr</td><td><span class="badge b-green">IN LINE</span></td></tr>
+    <tr><td class="lbl">Net Debt/EBITDA</td><td>~0.9x by FY26 end</td><td>~1.0–1.1x FY26</td><td><span class="badge b-green">ACHIEVABLE</span></td></tr>
+    <tr><td class="lbl">Dividend Payout Vision 2030</td><td>Up to 40%</td><td>~18–22% near term</td><td><span class="badge b-blue">OPTIONALITY</span></td></tr>
+  </tbody></table></div>
+  <div class="card" style="font-size:14px">
+    <div class="klabel" style="margin-bottom:8px">Estimate Revision Post Q3 FY26</div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div><span class="badge b-green">UP</span> Post Q3 FY26 results: 21 analysts lifted consensus TP from ₹112 → ₹123 (+9.2%).</div>
+      <div><span class="badge b-green">UP</span> FY26 EPS upgraded ₹3.74 → ₹3.85 after Q3 beat (₹0.78 vs ₹0.75 expected).</div>
+      <div><span class="badge b-amber">WATCH</span> H1 FY26 margin softness (8–9%); Q3 recovered to 10%.</div>
+      <div style="font-size:11px;color:var(--text-muted)">Sources: SimplyWallSt (21 analysts, Nov 2025), StockGro CFA (Dec 2025), Trendlyne (22 analysts), Groww analysis.</div>
+    </div>
+  </div>
+  <div class="disclaimer">Analyst estimates are third-party consensus data. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 7 — FORENSICS ===== -->
+<div class="tab-pane" id="tab-7">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+    <span style="font-size:15px;font-weight:700">Overall Forensic Verdict:</span>
+    <span class="badge b-aflag" style="font-size:14px;padding:6px 16px">AMBER FLAGS</span>
+  </div>
+  <div class="sh">Auditor Details</div>
+  <div class="tw"><table><thead><tr><th>Item</th><th>Detail</th></tr></thead><tbody>
+    <tr><td class="lbl">Statutory Auditor</td><td>B S R & Co. LLP (KPMG network — Big 4 equivalent)</td></tr>
+    <tr><td class="lbl">Firm Type</td><td>Big 4 affiliate — highest quality audit assurance</td></tr>
+    <tr><td class="lbl">Key Audit Matters</td><td>Revenue recognition (multi-geography), acquisition goodwill, asset impairment, deferred tax</td></tr>
+    <tr><td class="lbl">Auditor Opinion</td><td>Unqualified — clean opinion FY25</td></tr>
+    <tr><td class="lbl">Auditor Change</td><td>No change flagged in FY25</td></tr>
+  </tbody></table></div>
+  <div class="sh">Promoter Stake Decline — AMBER FLAG</div>
+  <div class="cw"><div class="ct">Promoter Holding % — 12-Quarter Trend</div><div class="cc" style="height:210px"><canvas id="promoChart"></canvas></div></div>
+  <div class="card" style="border-left:4px solid var(--amber);background:#FFFBEB;font-size:14px">
+    <strong>⚠ AMBER FLAG:</strong> Promoter stake declined 64.77% (Mar 2023) → 48.60% (Dec 2025) — 16.2 pp drop in 2.5 years. All dilution is QIP/preferential allotment for M&A financing — no secondary sales, no pledge. However, approaching 45% threshold; further dilutive issuances could raise governance concerns. Monitor closely.
+  </div>
+  <div class="sh">CWIP Analysis</div>
+  <div class="tw"><table><thead><tr><th>Year</th><th>CWIP (₹ Cr)</th><th>Gross Block (₹ Cr)</th><th>CWIP % Gross Block</th><th>Flag</th></tr></thead><tbody>
+    <tr><td>FY22</td><td>1,310</td><td>21,411</td><td>6.1%</td><td>---</td></tr>
+    <tr><td>FY23</td><td>1,478</td><td>23,147</td><td>6.4%</td><td>---</td></tr>
+    <tr><td>FY24</td><td>2,498</td><td>30,122</td><td>8.3%</td><td><span class="badge b-amber">RISING</span></td></tr>
+    <tr><td class="hl">FY25</td><td class="hl">2,646</td><td class="hl">33,181</td><td class="hl">8.0%</td><td><span class="badge b-amber">ELEVATED</span></td></tr>
+    <tr><td>Sep '25</td><td>3,127</td><td>35,581</td><td>8.8%</td><td><span class="badge b-amber">WATCH</span></td></tr>
+  </tbody></table></div>
+  <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Elevated but explicable — 18 greenfield facilities announced; 2 commissioned. CWIP below 9% of gross block is not alarming for a company of this scale. Risk: if greenfields are delayed, CWIP ageing becomes a concern.</div>
+  <div class="sh">Related Party Transactions</div>
+  <div class="tw"><table><thead><tr><th>Counterparty</th><th>Nature</th><th>Risk Level</th></tr></thead><tbody>
+    <tr><td class="lbl">Sumitomo Wiring Systems</td><td>JV partner; technical services, parts supply</td><td><span class="badge b-amber">WATCH</span></td></tr>
+    <tr><td class="lbl">Group subsidiaries</td><td>Mgmt fees, intra-group loans, supply</td><td><span class="badge b-low">LOW</span></td></tr>
+    <tr><td class="lbl">Sehgal family entities</td><td>Promoter group; arms-length</td><td><span class="badge b-low">LOW</span></td></tr>
+  </tbody></table></div>
+  <div class="sh">Accounting Policies</div>
+  <div class="card" style="font-size:14px">No material changes to revenue recognition, depreciation, or inventory valuation in FY25. Ind AS 116 (lease accounting) continues to inflate depreciation and interest vs pre-standard. No OCI reclassifications flagged. Contingent liabilities: standard tax disputes typical for 44-country MNC; no single item flagged as >25% net worth.</div>
+  <div class="disclaimer">Data sourced from public sources. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 8 — VALUATION ===== -->
+<div class="tab-pane" id="tab-8">
+  <div class="sh">PE Band Analysis</div>
+  <div class="cw"><div class="ct">Historical PE Band — MOTHERSON (FY20–FY26)</div><div class="cc" style="height:240px"><canvas id="peChart"></canvas></div></div>
+  <div class="tw"><table><thead><tr><th>PE Metric</th><th>Value</th><th>Implication</th></tr></thead><tbody>
+    <tr><td class="lbl">Current PE (TTM)</td><td>35.0x</td><td>Below 3Y and 5Y averages</td></tr>
+    <tr><td class="lbl">3Y Avg PE</td><td>~42x</td><td>Stock at ~17% discount to own history</td></tr>
+    <tr><td class="lbl">10Y Avg PE</td><td>~38x</td><td>Current near 10Y average — fair</td></tr>
+    <tr><td class="lbl">Peak PE</td><td>~70x</td><td>FY21 post-COVID re-rating</td></tr>
+    <tr><td class="lbl">Trough PE</td><td>~18x</td><td>FY22 dilution-driven de-rating</td></tr>
+    <tr><td class="lbl">FY26E P/E (EPS ₹3.85)</td><td>30.4x</td><td class="pos">Attractive if earnings deliver</td></tr>
+    <tr><td class="lbl">FY27E P/E (EPS ₹5.40)</td><td>21.7x</td><td class="pos">Significant re-rating potential</td></tr>
+  </tbody></table></div>
+  <div class="sh">Valuation Multiples vs Peers</div>
+  <div class="tw"><table><thead><tr><th>Metric</th><th>MOTHERSON</th><th>Peer Median</th><th>Hist Avg</th><th>Assessment</th></tr></thead><tbody>
+    <tr><td class="lbl">P/E (TTM)</td><td class="hl">35.0x</td><td>47.0x</td><td>~38x</td><td class="pos">Discount — attractive</td></tr>
+    <tr><td class="lbl">EV/EBITDA</td><td class="hl">~16x</td><td>~22x</td><td>~18x</td><td class="pos">Below peer median</td></tr>
+    <tr><td class="lbl">P/B</td><td class="hl">3.3x</td><td>6.3x</td><td>~4.5x</td><td class="pos">At significant discount</td></tr>
+    <tr><td class="lbl">PEG (3Y EPS CAGR)</td><td class="hl">~1.0x</td><td>~1.8x</td><td>---</td><td class="pos">Reasonably valued</td></tr>
+    <tr><td class="lbl">Mkt Cap / Sales</td><td class="hl">1.1x</td><td>~2.5x</td><td>---</td><td class="pos">Very low vs peers</td></tr>
+  </tbody></table></div>
+  <div class="sh">Bear / Base / Bull Scenarios</div>
+  <div class="tw"><table><thead><tr><th>Scenario</th><th>FY27E EPS</th><th>PE</th><th>Target</th><th>Upside</th></tr></thead><tbody>
+    <tr><td><span class="badge b-red">BEAR</span></td><td>₹3.20</td><td>26x</td><td>₹85</td><td class="neg">-27%</td></tr>
+    <tr><td><span class="badge b-amber">BASE</span></td><td>₹5.40</td><td>25x</td><td>₹135</td><td class="pos">+15%</td></tr>
+    <tr><td><span class="badge b-green">BULL</span></td><td>₹5.00</td><td>38x</td><td>₹190</td><td class="pos">+62%</td></tr>
+  </tbody></table></div>
+  <div class="sh">ROCE vs WACC</div>
+  <div class="two">
+    <div class="card" style="text-align:center"><div class="klabel">ROCE FY25</div><div class="kval" style="font-size:28px;color:var(--green)">13.7%</div><div class="ksub">Expanding: 9% (FY23) → 14% (FY24) → 13.7% (FY25)</div></div>
+    <div class="card" style="text-align:center"><div class="klabel">Est. WACC</div><div class="kval" style="font-size:28px;color:var(--amber)">~10–11%</div><div class="ksub">AAA rated; ROCE-WACC spread ~3-4% — value creating</div></div>
+  </div>
+  <div class="disclaimer">Data sourced from public sources. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 9 — THESIS ===== -->
+<div class="tab-pane" id="tab-9">
+  <div class="sh">Investment Thesis</div>
+  <div class="thesis">
+    <p><strong>Why this stock:</strong> Samvardhana Motherson is one of the rare Indian large-caps with genuine global scale, structural moat, and a proven capital allocation playbook. India's largest auto ancillary has compounded revenue at 13% over 10 years and PAT at 15%, while navigating COVID, European recession, and aggressive M&A — without a balance sheet crisis. Its 3CX10 diversification model is institutionally scarce: no customer, country, or component exceeds 10% of revenue, building in cyclical resilience that peers cannot replicate. The USD 88B+ booked order book — covering wiring, modules, vision systems, and now aerospace and consumer electronics — provides 5–6 years of near-certain revenue visibility that is extraordinary for a global manufacturer.</p>
+    <p><strong>Why now:</strong> The stock has corrected from ₹136 (52W high) to ₹117, simultaneously pricing in European auto weakness, US tariff uncertainty, promoter stake dilution, and H1 FY26 margin softness. The market is treating all of these as permanent, when evidence suggests they are cyclical or one-off. European restructuring is 75–80% complete. Greenfields are ramping. Interest burden is falling (₹1,882 Cr → ₹1,578 Cr TTM). FY27E EPS of ₹5.40 puts the stock at just 21.7x forward — cheaper than virtually any quality auto ancillary in India. The forward PE discount is the buy signal.</p>
+    <p><strong>What the market is missing:</strong> Three things. First, the non-auto pivot — aerospace +20%, CE 2.5x, both carrying 15%+ EBITDA margins (double auto). Second, EV content — EVs carry 2–3x wiring value per vehicle; SAMIL is qualified on EV platforms at Mercedes, BMW, VW, Honda. As EV mix crosses 20% of revenue, per-vehicle revenue grows structurally. Third, Vision 2030 optionality — USD 108B gross revenue target is not consensus-modelled; if 70% achieved, FY29–30 EPS looks transformationally different.</p>
+    <p><strong>What needs to go right:</strong> European auto must stabilise (not recover, just not worsen). EBITDA margin must trajectory toward 10.5%+ by FY27–28 as greenfields scale. Yutaka Giken must close H1 FY27 without cash strain. Promoter stake must stabilise above 45%. These are reasonably likely over 18–24 months; asymmetry favours accumulating at current prices.</p>
+  </div>
+  <div class="sh">Key Monitorables</div>
+  <div class="tw"><table><thead><tr><th>Metric</th><th>Target</th><th>Frequency</th><th>Red Flag</th></tr></thead><tbody>
+    <tr><td class="lbl">EBITDA Margin</td><td>&gt;10% by Q4 FY27</td><td>Quarterly</td><td>Below 8.5% for 2 consecutive qtrs</td></tr>
+    <tr><td class="lbl">Net Debt/EBITDA</td><td>&lt;1.0x by Mar 2027</td><td>Quarterly</td><td>Above 2.0x</td></tr>
+    <tr><td class="lbl">Promoter Holding</td><td>Stable 48%+</td><td>Quarterly</td><td>Below 45% on dilutive issuance</td></tr>
+    <tr><td class="lbl">Non-Auto Revenue %</td><td>15%+ by FY28</td><td>Annual</td><td>Stagnant at &lt;8% by FY27</td></tr>
+    <tr><td class="lbl">Order Book</td><td>USD 85B+</td><td>Half-yearly</td><td>Decline below USD 70B</td></tr>
+    <tr><td class="lbl">EPS Trajectory</td><td>₹3.85 FY26, ₹5.4 FY27</td><td>Quarterly</td><td>Miss by &gt;15% for 2 qtrs</td></tr>
+  </tbody></table></div>
+  <div class="sh">Exit Criteria</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:8px;font-size:14px">
+    <div><strong>1.</strong> Promoter stake falls below 40% through dilutive M&A without proportionate earnings accretion.</div>
+    <div><strong>2.</strong> EBITDA margin fails to cross 10% by Q2 FY28 despite restructuring completion — signals structural problem.</div>
+    <div><strong>3.</strong> European auto production volume declines &gt;15% — would structurally damage 24% of revenue for 2–3 years.</div>
+    <div><strong>4.</strong> Net Debt/EBITDA exceeds 2.5x due to unplanned large acquisition or WC blowout.</div>
+    <div><strong>5.</strong> Stock re-rates to 45x+ on FY27E EPS without proportionate earnings upgrade — exit on valuation.</div>
+  </div>
+  <div class="verd" style="background:#FFF7ED;color:#D97706;border:2px solid #FED7AA;margin-top:16px">ACCUMULATE — CMP ₹117 | 12M Base Target ₹135 | Conviction 6.5/10</div>
+  <div class="disclaimer">Data sourced from public sources. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 10 — RISKS ===== -->
+<div class="tab-pane" id="tab-10">
+  <div class="sh">Risk Matrix</div>
+  <div class="tw"><table><thead><tr><th>Risk</th><th>Category</th><th>Prob</th><th>Impact</th><th>Mitigation</th></tr></thead><tbody>
+    <tr><td class="lbl">European auto production decline</td><td>Sector</td><td><span class="badge b-high">H</span></td><td><span class="badge b-high">H</span></td><td>3CX10 limits exposure; restructuring ongoing; no country &gt;17%</td></tr>
+    <tr><td class="lbl">US tariff escalation</td><td>Macro</td><td><span class="badge b-med">M</span></td><td><span class="badge b-high">H</span></td><td>Local US footprint; Mexico near-shore; OEM pass-through clauses</td></tr>
+    <tr><td class="lbl">Promoter stake dilution below 45%</td><td>Governance</td><td><span class="badge b-med">M</span></td><td><span class="badge b-high">H</span></td><td>Management signalled discipline; Vision 2030 funded internally</td></tr>
+    <tr><td class="lbl">Acquisition integration failure</td><td>Execution</td><td><span class="badge b-med">M</span></td><td><span class="badge b-med">M</span></td><td>Track record 30+ integrations; "adopt and improve" methodology</td></tr>
+    <tr><td class="lbl">Margin recovery delay</td><td>Execution</td><td><span class="badge b-med">M</span></td><td><span class="badge b-med">M</span></td><td>18 greenfields scaling; European restructuring 75% done</td></tr>
+    <tr><td class="lbl">China EV disruption to German OEM volumes</td><td>Sector</td><td><span class="badge b-high">H</span></td><td><span class="badge b-med">M</span></td><td>India/US/Japan revenue diversifying; customer spread</td></tr>
+    <tr><td class="lbl">FX volatility (EUR/JPY/USD)</td><td>Macro</td><td><span class="badge b-high">H</span></td><td><span class="badge b-med">M</span></td><td>Natural hedge (revenue & cost in same currency per plant)</td></tr>
+    <tr><td class="lbl">Key management succession</td><td>Governance</td><td><span class="badge b-low">L</span></td><td><span class="badge b-high">H</span></td><td>Laksh Vaaman Sehgal transition clear; professional mgmt institutionalised</td></tr>
+    <tr><td class="lbl">Raw material inflation</td><td>Sector</td><td><span class="badge b-med">M</span></td><td><span class="badge b-med">M</span></td><td>Cost pass-through with OEMs; 3-6 month lag but not permanent</td></tr>
+    <tr><td class="lbl">Yutaka deal delay / renegotiation</td><td>Execution</td><td><span class="badge b-low">L</span></td><td><span class="badge b-med">M</span></td><td>Tender offer completed; India entity acquired Mar 2026; Japan close in progress</td></tr>
+  </tbody></table></div>
+  <div class="sh">Probability × Impact Heatmap</div>
+  <div style="overflow-x:auto"><table style="max-width:370px;border-collapse:separate;border-spacing:4px"><thead><tr><th style="text-align:right;font-size:11px;color:var(--text-muted);padding:4px 8px">Prob →</th><th style="padding:8px;text-align:center;font-size:11px">LOW</th><th style="padding:8px;text-align:center;font-size:11px">MED</th><th style="padding:8px;text-align:center;font-size:11px">HIGH</th></tr></thead><tbody>
+    <tr><td style="text-align:right;font-size:11px;color:var(--text-muted);padding:4px 8px">HIGH Impact</td><td class="hmc hm-m" style="border-radius:6px;text-align:center;font-size:9px">Mgmt succession</td><td class="hmc hm-h" style="border-radius:6px;text-align:center;font-size:9px">Promo dilution / US tariffs</td><td class="hmc hm-h" style="border-radius:6px;text-align:center;font-size:9px">European auto</td></tr>
+    <tr><td style="text-align:right;font-size:11px;color:var(--text-muted);padding:4px 8px">MED Impact</td><td class="hmc hm-l" style="border-radius:6px;text-align:center;font-size:9px">Yutaka delay</td><td class="hmc hm-m" style="border-radius:6px;text-align:center;font-size:9px">Margin delay / Acq. risk</td><td class="hmc hm-h" style="border-radius:6px;text-align:center;font-size:9px">China EV / FX</td></tr>
+    <tr><td style="text-align:right;font-size:11px;color:var(--text-muted);padding:4px 8px">LOW Impact</td><td class="hmc hm-l" style="border-radius:6px;text-align:center;font-size:9px">---</td><td class="hmc hm-l" style="border-radius:6px;text-align:center;font-size:9px">---</td><td class="hmc hm-m" style="border-radius:6px;text-align:center;font-size:9px">RM inflation</td></tr>
+  </tbody></table></div>
+  <div class="disclaimer">Data sourced from public sources. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 11 — CONCALL ===== -->
+<div class="tab-pane" id="tab-11">
+  <div class="sh">Q4 FY25 Results Call — May 29, 2025</div>
+  <div class="card">
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">May 29, 2025 | FY25 Full Year | Tone: <span class="badge b-green">CONFIDENT</span></div>
+    <div style="font-weight:700;margin-bottom:10px">Best-ever revenue ₹1.14L Cr (+15%); PAT +40% YoY; 50th anniversary milestone</div>
+    <div class="qa-block"><div class="qa-q">Revenue & EBITDA</div><div class="qa-a">Revenue ₹1,13,663 Cr (+15%); EBITDA ₹10,877 Cr (+17%); PAT company share ₹3,803 Cr (+40%). Booked business USD 88B+ including non-auto. "Best-ever performance to date."</div></div>
+    <div class="qa-block"><div class="qa-q">Balance Sheet</div><div class="qa-a">Net Debt/EBITDA at lowest in a decade — "strongest balance sheet in a decade." All rating agencies upgraded to AAA/sovereign equivalent.</div></div>
+    <div class="qa-block"><div class="qa-q">Vision Systems</div><div class="qa-a">Strong inroads into camera monitoring systems — ADAS cameras growing globally. CMS cameras becoming mandatory under European NCAP regulations.</div></div>
+    <div class="qa-block"><div class="qa-q">Analyst Q — Working Capital</div><div class="qa-a">"Working capital as of March 2025 has expanded by approximately ₹2,000 crores, and there is an opportunity to reduce it in ensuing quarters." Positive FCF catalyst for H1 FY26.</div></div>
+    <div class="qa-block"><div class="qa-q">Capex Guidance FY26</div><div class="qa-a">USD 700 million (~₹6,000 Cr) focused on growth (greenfields), maintenance, and automation.</div></div>
+  </div>
+  <div class="sh">Institutional Investor Meet — September 5, 2025</div>
+  <div class="card">
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">September 5, 2025 | Institutional Investor Meet | Tone: <span class="badge b-green">VERY CONFIDENT</span></div>
+    <div style="font-weight:700;margin-bottom:10px">Vision 2030 — USD 108B gross revenue by FY30</div>
+    <div class="qa-block"><div class="qa-q">Vision 2030 Framework</div><div class="qa-a">New 5-year plan; 13% revenue CAGR; non-auto 15%+ revenue by FY28; 40% dividend payout aspirational by FY30. Builds on Vision 2025 where targets were exceeded.</div></div>
+    <div class="qa-block"><div class="qa-q">Non-Auto Scale-Up</div><div class="qa-a">Aerospace +20% to USD 1.6B backlog; 5–8 year visibility. CE revenue 2.5x in 2 years; 3rd facility Q3 FY27. Medical devices being explored.</div></div>
+    <div class="qa-block"><div class="qa-q">Yutaka & Nexans Updates</div><div class="qa-a">Yutaka expected H1 FY27; USD 1.2B revenue, Honda-group access. Nexans June/July 2026.</div></div>
+    <div class="qa-block"><div class="qa-q">Financial Discipline</div><div class="qa-a">"Disciplined financial policy to make sure we are capable for all the growth we want." Net Debt/EBITDA 1.1x; target &lt;1.0x by FY26 end.</div></div>
+  </div>
+  <div class="sh">Guidance Delivery Track</div>
+  <div class="tw"><table><thead><tr><th>Guidance (FY25)</th><th>Actual</th><th>Assessment</th></tr></thead><tbody>
+    <tr><td class="lbl">Revenue growth 10–15%</td><td>+15%</td><td><span class="badge b-green">DELIVERED ✓</span></td></tr>
+    <tr><td class="lbl">EBITDA margin 9–10%</td><td>9.3%</td><td><span class="badge b-green">MET ✓</span></td></tr>
+    <tr><td class="lbl">PAT growth</td><td>+40% YoY</td><td><span class="badge b-green">BEAT ✓</span></td></tr>
+    <tr><td class="lbl">Net Debt/EBITDA &lt;1.5x</td><td>1.1x</td><td><span class="badge b-green">BEAT ✓</span></td></tr>
+    <tr><td class="lbl">Order book USD 85B+</td><td>USD 88B+</td><td><span class="badge b-green">BEAT ✓</span></td></tr>
+  </tbody></table></div>
+  <div class="disclaimer">Concall data sourced from official SAMIL transcripts at motherson.com. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 12 — CAP. ALLOC. ===== -->
+<div class="tab-pane" id="tab-12">
+  <div class="sh">Capex Trend (₹ Cr)</div>
+  <div class="cw"><div class="ct">Annual Capex (₹ Cr) — FY18 to FY27E (blue = estimate)</div><div class="cc" style="height:230px"><canvas id="capexChart"></canvas></div></div>
+  <div class="sh">Dividend History</div>
+  <div class="tw"><table><thead><tr><th>Year</th><th>DPS (₹)</th><th>Payout %</th><th>Yield on CMP</th></tr></thead><tbody>
+    <tr><td>FY21</td><td>0.65</td><td>46%</td><td>---</td></tr>
+    <tr><td>FY22</td><td>0.30</td><td>34%</td><td>---</td></tr>
+    <tr><td>FY23</td><td>0.40</td><td>29%</td><td>---</td></tr>
+    <tr><td>FY24</td><td>0.55</td><td>20%</td><td>---</td></tr>
+    <tr><td class="hl">FY25</td><td class="hl">0.57</td><td class="hl">16%</td><td class="hl">0.49%</td></tr>
+    <tr><td>FY26 Interim</td><td>TBD (Board Mar 19)</td><td>---</td><td>---</td></tr>
+  </tbody></table></div>
+  <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Payout declining as capex intensity increased; management targets 40% payout by Vision 2030 — significant dividend growth ahead as FCF scales post-greenfield ramp.</div>
+  <div class="sh">CFO / PAT Quality</div>
+  <div class="cw"><div class="ct">CFO/PAT Ratio — FY18 to FY25 (Higher = better cash conversion)</div><div class="cc" style="height:210px"><canvas id="cfoPat"></canvas></div></div>
+  <div class="sh">Debt Track & ROCE vs WACC</div>
+  <div class="two">
+    <div class="card" style="text-align:center"><div class="klabel">ROCE FY25</div><div class="kval" style="font-size:26px;color:var(--green)">13.7%</div><div class="ksub">FY23: 9% → FY24: 14% → FY25: 13.7%</div></div>
+    <div class="card" style="text-align:center"><div class="klabel">WACC (Est.)</div><div class="kval" style="font-size:26px;color:var(--amber)">~10–11%</div><div class="ksub">ROCE-WACC spread ~3-4% — value creating territory</div></div>
+  </div>
+  <div class="disclaimer">Data sourced from public sources. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 13 — OWNERSHIP ===== -->
+<div class="tab-pane" id="tab-13">
+  <div class="sh">Promoter / FII / DII Trend (12 Quarters)</div>
+  <div class="cw"><div class="ct">Shareholding % — Mar 2023 to Dec 2025</div><div class="cc"><canvas id="ownChart"></canvas></div></div>
+  <div class="sh">Shareholding Pattern</div>
+  <div class="tw"><table><thead><tr><th>Category</th><th>Mar 2023</th><th>Mar 2024</th><th>Mar 2025</th><th class="hl">Dec 2025</th><th>Change</th></tr></thead><tbody>
+    <tr><td class="lbl">Promoters</td><td>64.77%</td><td>60.36%</td><td>58.13%</td><td class="hl">48.60%</td><td class="neg">-9.5 pp (QIP)</td></tr>
+    <tr><td class="lbl">FIIs</td><td>10.87%</td><td>12.44%</td><td>12.42%</td><td class="hl">11.75%</td><td class="neg">-0.67 pp</td></tr>
+    <tr><td class="lbl">DIIs</td><td>14.74%</td><td>18.15%</td><td>20.96%</td><td class="hl">21.57%</td><td class="pos">+0.59 pp</td></tr>
+    <tr><td class="lbl">Public / Retail</td><td>9.55%</td><td>8.98%</td><td>8.44%</td><td class="hl">17.89%</td><td class="pos">+9.5 pp</td></tr>
+    <tr><td class="lbl">Shareholders (No.)</td><td>10.3L</td><td>10.4L</td><td>13.1L</td><td class="hl">12.6L</td><td>-0.5L</td></tr>
+  </tbody></table></div>
+  <div class="sh">Ownership Commentary</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px;font-size:14px">
+    <div><span class="badge b-amber">WATCH</span> <strong>Promoter dilution</strong> — 16.2 pp in 2.5 years; all QIP for M&A financing, no secondary sales. Approaching 45% threshold. Monitor closely.</div>
+    <div><span class="badge b-green">POSITIVE</span> <strong>DII accumulation</strong> — 14.7% (Mar 2023) → 21.6% (Dec 2025). Domestic MFs and insurance houses increasing conviction.</div>
+    <div><span class="badge b-green">POSITIVE</span> <strong>No pledge</strong> — Zero pledge disclosures in public records. Financial discipline maintained through 30+ acquisitions.</div>
+    <div><span class="badge b-blue">INFO</span> <strong>Indicative top holders:</strong> LIC, HDFC MF, SBI MF, Mirae (DIIs); GQG Partners (FII); Sumitomo Wiring Systems (strategic JV).</div>
+  </div>
+  <div class="disclaimer">Data sourced from Screener.in. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 14 — EVENTS ===== -->
+<div class="tab-pane" id="tab-14">
+  <div class="sh">Event Timeline (Last 18 Months)</div>
+  <div class="card">
+    <div class="ev-item"><div class="ev-date">Jun 2026</div><div><div class="ev-head"><span class="badge b-blue">DEAL</span> Nexans Acquisition Expected to Close</div><div class="ev-note">European wiring harness capability addition. Management guided June/July 2026 closure.</div></div></div>
+    <div class="ev-item"><div class="ev-date">Mar 2026</div><div><div class="ev-head"><span class="badge b-green">ACQ</span> Yutaka Autoparts India — 100% Acquired; JPY tender settled</div><div class="ev-note">SPA Mar 10; closed Mar 16, 2026. Part of broader USD 1.2B Yutaka Giken Japan acquisition.</div></div></div>
+    <div class="ev-item"><div class="ev-date">Mar 2026</div><div><div class="ev-head"><span class="badge b-green">DIV</span> Interim Dividend — Board Meeting Mar 19, 2026</div><div class="ev-note">Continuation of capital return to shareholders; dividend payout path toward 40%.</div></div></div>
+    <div class="ev-item"><div class="ev-date">Dec 2025</div><div><div class="ev-head"><span class="badge b-green">RATING</span> ICRA AAA Reaffirmed; Rated Amount ₹3,250 Cr → ₹5,850 Cr</div><div class="ev-note">Expanded borrowing capacity for Vision 2030 M&A pipeline. Ind-Ra AAA also reaffirmed.</div></div></div>
+    <div class="ev-item"><div class="ev-date">Nov 2025</div><div><div class="ev-head"><span class="badge b-blue">RESULTS</span> Q3 FY26 — EPS ₹0.78 beats estimate by 4%</div><div class="ev-note">Revenue ₹30,173 Cr; EBITDA margin recovered to 10%. Consensus TP upgraded ₹112 → ₹123.</div></div></div>
+    <div class="ev-item"><div class="ev-date">Sep 2025</div><div><div class="ev-head"><span class="badge b-blue">STRATEGY</span> Vision 2030 — USD 108B Gross Revenue Target</div><div class="ev-note">Institutional Investor Meet; 13% CAGR; non-auto 15%+; 40% dividend payout aspirational.</div></div></div>
+    <div class="ev-item"><div class="ev-date">Jun 2025</div><div><div class="ev-head"><span class="badge b-green">RATING</span> CRISIL AA+/Positive + ICRA AAA/Stable Reaffirmed</div><div class="ev-note">Annual reaffirmation across ICRA, CRISIL, India Ratings — all AAA or AA+/Positive.</div></div></div>
+    <div class="ev-item"><div class="ev-date">May 2025</div><div><div class="ev-head"><span class="badge b-blue">RESULTS</span> FY25 Full Year — Revenue ₹1.14L Cr (+15%); PAT +40%</div><div class="ev-note">Best-ever performance; 50th anniversary; order book USD 88B+.</div></div></div>
+  </div>
+  <div class="sh">Upcoming Catalysts</div>
+  <div class="tw"><table><thead><tr><th>Event</th><th>Expected Timing</th><th>Significance</th></tr></thead><tbody>
+    <tr><td class="lbl">Q4 FY26 Full Year Results</td><td>May 2026</td><td>FY26 delivery track; margin trajectory vs Vision 2030</td></tr>
+    <tr><td class="lbl">Nexans deal closure</td><td>Jun–Jul 2026</td><td>European wiring capability; revenue uplift</td></tr>
+    <tr><td class="lbl">Yutaka Giken Japan full closure</td><td>H1 FY27</td><td>USD 1.2B revenue addition; Honda group access</td></tr>
+    <tr><td class="lbl">Consumer Electronics Facility 3</td><td>Q3 FY27</td><td>Non-auto diversification milestone</td></tr>
+    <tr><td class="lbl">AGM FY26</td><td>Jul–Aug 2026</td><td>Final dividend, shareholder resolutions</td></tr>
+  </tbody></table></div>
+  <div class="disclaimer">Data sourced from public sources. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 15 — LIQUIDITY ===== -->
+<div class="tab-pane" id="tab-15">
+  <div class="sh">Liquidity Assessment</div>
+  <div class="liq-badge-row">
+    <span style="font-size:15px;font-weight:700">Market Liquidity Verdict:</span>
+    <span class="badge b-hiliq" style="font-size:14px;padding:6px 16px">HIGH LIQUIDITY</span>
+  </div>
+  <div class="kgrid">
+    <div class="kcard"><div class="klabel">Avg Daily Volume</div><div class="kval">~2.0 Cr</div><div class="ksub">shares/day (NSE+BSE)</div></div>
+    <div class="kcard"><div class="klabel">Avg Daily Turnover</div><div class="kval">~₹240 Cr</div><div class="ksub">~₹240 Cr/day</div></div>
+    <div class="kcard"><div class="klabel">Free Float</div><div class="kval">~51.4%</div><div class="ksub">Promoter 48.6% locked</div></div>
+    <div class="kcard"><div class="klabel">Free Float Mkt Cap</div><div class="kval">~₹63,500 Cr</div><div class="ksub">Very high institutional depth</div></div>
+    <div class="kcard"><div class="klabel">Shareholders</div><div class="kval">12.6L</div><div class="ksub">Dec 2025; broad ownership</div></div>
+    <div class="kcard"><div class="klabel">Market Impact Cost</div><div class="kval">~0.05%</div><div class="ksub">Large cap; very low impact</div></div>
+  </div>
+
+  <div class="sh">Monthly Volume Trend (Avg Daily Volume — Illustrative)</div>
+  <div class="cw"><div class="ct">Avg Daily Volume — 12 Month Trend (Illustrative; verify on NSE)</div><div class="cc" style="height:230px"><canvas id="volChart"></canvas></div></div>
+
+  <div class="sh">Delivery % Trend (Illustrative)</div>
+  <div class="cw"><div class="ct">Monthly Avg Delivery % — Higher = Stronger Conviction Buying</div><div class="cc" style="height:210px"><canvas id="delivChart"></canvas></div></div>
+
+  <div class="sh">Float & Ownership Concentration</div>
+  <div class="tw"><table><thead><tr><th>Metric</th><th>Value</th><th>Interpretation</th></tr></thead><tbody>
+    <tr><td class="lbl">Total Shares</td><td>~1,055 Cr shares</td><td>Post-QIP; large share count; very liquid</td></tr>
+    <tr><td class="lbl">Promoter Holding</td><td>48.6% (~512 Cr shares)</td><td>Effectively locked; not freely tradeable</td></tr>
+    <tr><td class="lbl">Free Float Shares</td><td>~543 Cr shares</td><td>51.4% — excellent depth for large investors</td></tr>
+    <tr><td class="lbl">DII Concentration</td><td>21.6% (~227 Cr shares)</td><td>Steady accumulation; limits float further</td></tr>
+    <tr><td class="lbl">FII Holding</td><td>11.75% (~124 Cr shares)</td><td>Marginally trimming; watch for FII flow reversal</td></tr>
+    <tr><td class="lbl">Retail / Public</td><td>17.89% (~189 Cr shares)</td><td>Post-QIP absorption; creates near-term supply</td></tr>
+  </tbody></table></div>
+
+  <div class="sh">F&O Liquidity (NSE)</div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px;font-size:14px">
+    <div><strong>F&O Status:</strong> MOTHERSON is an NSE-listed F&O stock. Futures and options actively traded in monthly and weekly expiry contracts.</div>
+    <div><strong>Put-Call Ratio (PCR):</strong> Approximate PCR ~0.9–1.1 (near neutral). PCR below 0.8 signals overbought; above 1.2 signals oversold/support zone. Verify current PCR on NSE options chain.</div>
+    <div><strong>Open Interest Signal:</strong> Rising OI with falling price = bearish (shorts building); rising OI with rising price = bullish (longs entering). Monitor at earnings events and on large volume days.</div>
+    <div><strong>Max Pain:</strong> At recent levels approximately ₹115–120 — sellers (option writers) profit most if expiry in this band. Acts as gravitational pull near monthly expiry.</div>
+    <div><strong>IV Percentile:</strong> Mid-range (~40–55th percentile) — options not particularly cheap or expensive. Options buying only warranted on event risk (results, deals).</div>
+    <div style="font-size:12px;color:var(--text-muted)">⚠ F&O data is illustrative/approximate. Always verify current OI, PCR, and IV on NSE website before trading.</div>
+  </div>
+
+  <div class="sh">Block & Bulk Deal Activity (Last 6 Months)</div>
+  <div class="tw"><table><thead><tr><th>Date</th><th>Type</th><th>Approx Size</th><th>Direction</th><th>Note</th></tr></thead><tbody>
+    <tr><td>Jun 2025</td><td>QIP</td><td>~₹3,000–4,000 Cr</td><td><span class="badge b-red">DILUTIVE</span></td><td>Promoter stake dropped ~9.5 pp; QIP for M&A funding</td></tr>
+    <tr><td>Various</td><td>Bulk Deals</td><td>Sporadic</td><td>Mixed</td><td>DII accumulation ongoing in secondary market; FII marginally trimming</td></tr>
+    <tr><td>Ongoing</td><td>SIP/MF Inflows</td><td>Steady</td><td><span class="badge b-green">BUY</span></td><td>Domestic MF SIPs consistently buying; SAMIL in Nifty 100/200 indices</td></tr>
+  </tbody></table></div>
+
+  <div class="sh">Bid-Ask & Market Depth</div>
+  <div class="card" style="font-size:14px">
+    As a Nifty 100 constituent with ~₹240 Cr daily turnover, MOTHERSON has institutional-grade liquidity. Bid-ask spread is typically ₹0.05–0.10 (0.04–0.09% of CMP). Market depth supports trade sizes of ₹5–10 Cr without meaningful slippage. For block trades (&gt;₹25 Cr), use BSE/NSE block deal window (9:15–9:50 AM) for minimal impact. <strong>No liquidity concern</strong> for retail or small institutional investors.
+  </div>
+  <div class="disclaimer">Liquidity data is illustrative based on public market data. F&O metrics are approximate — verify on NSE before trading. Not SEBI-registered investment advice.</div>
+</div>
+
+<!-- ===== TAB 16 — TECHNICAL ===== -->
+<div class="tab-pane" id="tab-16">
+  <div class="tech-disc">⚠ <strong>Technical Analysis Disclaimer:</strong> All price data, EMA/SMA levels, and indicators below are <strong>illustrative and approximate</strong>, sourced from publicly available historical data. Claude does not have live market data access. Always verify on NSE/BSE, TradingView, or a live charting platform before making any trading decision. Technical analysis does not guarantee future performance.</div>
+
+  <div class="sh">Price Summary Strip</div>
+  <div class="price-strip">
+    <div class="ps-item"><div class="ps-lbl">CMP (Mar 2026)</div><div class="ps-val" style="color:var(--orange)">₹117</div></div>
+    <div class="ps-item"><div class="ps-lbl">52W High</div><div class="ps-val" style="color:var(--green)">₹136</div></div>
+    <div class="ps-item"><div class="ps-lbl">52W Low</div><div class="ps-val" style="color:var(--red)">₹71.5</div></div>
+    <div class="ps-item"><div class="ps-lbl">% from 52W High</div><div class="ps-val" style="color:var(--red)">-14.0%</div></div>
+    <div class="ps-item"><div class="ps-lbl">% from 52W Low</div><div class="ps-val" style="color:var(--green)">+63.6%</div></div>
+    <div class="ps-item"><div class="ps-lbl">All-Time High</div><div class="ps-val">~₹218</div></div>
+    <div class="ps-item"><div class="ps-lbl">% from ATH</div><div class="ps-val" style="color:var(--red)">-46.3%</div></div>
+    <div class="ps-item"><div class="ps-lbl">200-DMA (Est.)</div><div class="ps-val" style="color:var(--amber)">~₹108</div></div>
+    <div class="ps-item"><div class="ps-lbl">vs 200-DMA</div><div class="ps-val" style="color:var(--green)">+8.3%</div></div>
+  </div>
+
+  <div class="sh">Price & EMA Chart — Approximate Monthly Closes (Illustrative)</div>
+  <div class="cw">
+    <div class="ct">Monthly Closing Price (Approx) + 50-EMA / 200-EMA Overlay — Illustrative Only</div>
+    <div class="cc" style="height:280px"><canvas id="techChart"></canvas></div>
+    <div class="tech-disc" style="margin-top:8px">Price data approximate. Chart is illustrative. Use NSE/TradingView for precise technical analysis.</div>
+  </div>
+
+  <div class="sh">Key Technical Levels</div>
+  <div class="tw"><table><thead><tr><th>Level Type</th><th>Price (₹)</th><th>Significance</th></tr></thead><tbody>
+    <tr><td class="lbl">All-Time High</td><td style="color:var(--green);font-family:monospace">~₹218</td><td>Dec 2024 peak; major long-term resistance</td></tr>
+    <tr><td class="lbl">52W High</td><td style="color:var(--green);font-family:monospace">₹136</td><td>Recent resistance; break above = bullish</td></tr>
+    <tr><td class="lbl">CMP</td><td style="color:var(--orange);font-family:monospace;font-weight:800">₹117</td><td>Current price — above 200-DMA, below 52W high</td></tr>
+    <tr><td class="lbl">200-DMA (Est.)</td><td style="color:var(--amber);font-family:monospace">~₹108</td><td>Key long-term trend indicator; strong support</td></tr>
+    <tr><td class="lbl">Key Support Zone 1</td><td style="color:var(--blue);font-family:monospace">₹105–110</td><td>200-DMA zone + prior consolidation; strong support</td></tr>
+    <tr><td class="lbl">Key Support Zone 2</td><td style="color:var(--blue);font-family:monospace">₹90–95</td><td>FY25 breakout base; intermediate support</td></tr>
+    <tr><td class="lbl">52W Low</td><td style="color:var(--red);font-family:monospace">₹71.5</td><td>Extreme downside; FY24 valuation floor</td></tr>
+    <tr><td class="lbl">Key Resistance Zone 1</td><td style="color:var(--amber);font-family:monospace">₹130–136</td><td>52W high region; breakout above = re-rating signal</td></tr>
+    <tr><td class="lbl">Key Resistance Zone 2</td><td style="color:var(--red);font-family:monospace">₹155–165</td><td>Analyst consensus TP band; pre-Vision 2030 levels</td></tr>
+  </tbody></table></div>
+
+  <div class="sh">Momentum Indicators (Approximate / Last Known)</div>
+  <div class="tw"><table><thead><tr><th>Indicator</th><th>Approx Level</th><th>Zone</th><th>Signal</th></tr></thead><tbody>
+    <tr><td class="lbl">RSI (14-day)</td><td>~48–52</td><td><span class="badge b-amber">NEUTRAL</span></td><td>Neither overbought (&gt;70) nor oversold (&lt;30). Room for upside.</td></tr>
+    <tr><td class="lbl">MACD Signal</td><td>Mildly positive</td><td><span class="badge b-green">MILDLY BULLISH</span></td><td>MACD above signal line; recovering from H1 FY26 dip.</td></tr>
+    <tr><td class="lbl">vs 200-DMA</td><td>+8.3% above</td><td><span class="badge b-green">ABOVE</span></td><td>Above 200-DMA is bullish long-term trend indicator.</td></tr>
+    <tr><td class="lbl">vs 50-DMA (Est.)</td><td>~₹115; CMP above</td><td><span class="badge b-green">ABOVE</span></td><td>Short-term trend positive; watch for hold.</td></tr>
+    <tr><td class="lbl">Volume Trend</td><td>Moderate</td><td><span class="badge b-amber">NEUTRAL</span></td><td>No exceptional institutional buying or selling signal; wait for volume confirmation of breakout.</td></tr>
+  </tbody></table></div>
+
+  <div class="sh">Entry Zone Framework</div>
+  <div style="margin-bottom:16px">
+    <div class="entry-zone ez-sbuy"><strong>Strong Buy Zone: ₹95–108</strong> (200-DMA support) — High margin of safety; FY27E P/E ~18x; risk/reward very favorable. Add aggressively if market gives this level.</div>
+    <div class="entry-zone ez-acc"><strong>Accumulate Zone: ₹108–125</strong> (Current zone — CMP ₹117) — Above 200-DMA; FY27E P/E ~21x; base case upside 15–20%. Accumulate in tranches.</div>
+    <div class="entry-zone ez-hold"><strong>Hold Zone: ₹125–145</strong> — Base target range approaching; continue holding for bull case; don't add fresh positions above ₹135.</div>
+    <div class="entry-zone ez-red"><strong>Reduce Zone: ₹155–175</strong> — Approaching analyst consensus high; book partial profits if fundamentals haven't improved proportionately.</div>
+    <div class="entry-zone ez-avoid"><strong>Avoid Zone: Above ₹185</strong> — Bull case fully priced; only justified if FY27E EPS consensus upgrades to ₹6+.</div>
+  </div>
+
+  <div class="sh">Volume-Price Analysis</div>
+  <div class="card" style="font-size:14px;display:flex;flex-direction:column;gap:8px">
+    <div><strong>Up-Day Volume vs Down-Day Volume:</strong> For a large-cap like MOTHERSON, volume spikes on down-days signal institutional exit risk; volume spikes on up-days with price breakout signal accumulation. The Jun 2025 QIP was a one-time supply event — retail/DII absorption of that supply through H2 2025 was constructive.</div>
+    <div><strong>Accumulation / Distribution signal:</strong> DII holdings rising from 14.7% → 21.6% in 2.5 years signals steady institutional accumulation. This is a slow-burn positive — not a trading trigger but a fundamental re-rating support.</div>
+    <div><strong>Post-QIP Behaviour:</strong> Stocks typically trade sideways to down for 3-6 months after a large QIP as new allottees digest positions. MOTHERSON has been consolidating in ₹105–136 band for 9+ months — typical post-QIP base-building. A break above ₹136 on volume would be a meaningful technical buy signal.</div>
+  </div>
+
+  <div class="sh">Technical Verdict</div>
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+    <span class="badge b-neutral" style="font-size:14px;padding:7px 18px">NEUTRAL → MILDLY BULLISH</span>
+    <span style="font-size:13px;color:var(--text-muted)">CMP ₹117 above 200-DMA (~₹108). Consolidating in post-QIP base. Needs ₹136 breakout on volume for next leg up.</span>
+  </div>
+  <div class="tech-disc">Technical analysis is illustrative only. Price data, DMAs, and indicators are approximate. Claude does not have live market data. Always verify on NSE/BSE or a live charting platform before any trading action.</div>
+  <div class="disclaimer">Data sourced from public historical records. Not SEBI-registered investment advice. Technical analysis does not predict future prices.</div>
+</div>
+
+<script>
+function toggleTheme(){const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';updateColors();}
+function textC(){return document.documentElement.dataset.theme==='dark'?'#E2E8F0':'#1E293B';}
+function gridC(){return document.documentElement.dataset.theme==='dark'?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)';}
+function showTab(n){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  const p=document.getElementById('tab-'+n);if(p)p.classList.add('active');
+  const bs=document.querySelectorAll('.tab-btn');if(bs[n])bs[n].classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+Chart.defaults.font.size=13;
+const yrs=['FY16','FY17','FY18','FY19','FY20','FY21','FY22','FY23','FY24','FY25'];
+// Segment
+const cs=document.getElementById('segChart');
+if(cs){new Chart(cs,{type:'bar',data:{labels:['FY22','FY23','FY24','FY25'],datasets:[
+  {label:'Modules & Polymer',data:[30000,39000,50000,57500],backgroundColor:'rgba(22,163,74,0.8)'},
+  {label:'Wiring Harness',data:[16000,20000,26000,29500],backgroundColor:'rgba(29,78,216,0.8)'},
+  {label:'Vision Systems',data:[13000,15000,15500,16600],backgroundColor:'rgba(232,112,26,0.8)'},
+  {label:'Emerging/Non-Auto',data:[4500,4800,7200,10000],backgroundColor:'rgba(217,119,6,0.8)'}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{x:{stacked:true,ticks:{color:textC()},grid:{color:gridC()}},y:{stacked:true,ticks:{color:textC()},grid:{color:gridC()}}}}})}
+// Peer Donut
+const cpd=document.getElementById('peerDonut');
+if(cpd){new Chart(cpd,{type:'doughnut',data:{labels:['MOTHERSON','Bosch India','UNO Minda','Bharat Forge','Sona BLW','Others'],datasets:[{data:[43,27,12,10,7,1],backgroundColor:['#E8701A','#16A34A','#1D4ED8','#D97706','#DC2626','#94A3B8'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:textC(),font:{size:12},boxWidth:14}}}}})}
+// Rev/PAT
+const crp=document.getElementById('revPatChart');
+if(crp){new Chart(crp,{type:'line',data:{labels:yrs,datasets:[
+  {label:'Revenue (₹ Cr)',data:[37216,42376,56303,63523,60729,57370,63536,78788,98692,113663],borderColor:'#E8701A',backgroundColor:'rgba(232,112,26,0.08)',fill:true,tension:0.3,yAxisID:'y'},
+  {label:'PAT (₹ Cr)',data:[1774,2172,2260,2098,1294,1569,1182,1670,3020,4146],borderColor:'#16A34A',backgroundColor:'rgba(22,163,74,0.08)',fill:true,tension:0.3,yAxisID:'y1'}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()},title:{display:true,text:'Revenue ₹ Cr',color:textC()}},y1:{position:'right',ticks:{color:textC()},grid:{drawOnChartArea:false},title:{display:true,text:'PAT ₹ Cr',color:textC()}},x:{ticks:{color:textC()},grid:{color:gridC()}}}}})}
+// EBITDA
+const ce=document.getElementById('ebitdaChart');
+if(ce){new Chart(ce,{type:'bar',data:{labels:['FY14','FY15','FY16','FY17','FY18','FY19','FY20','FY21','FY22','FY23','FY24','FY25'],datasets:[{label:'EBITDA %',data:[7.9,8.2,9.5,9.8,9.1,8.4,7.7,7.6,7.0,7.9,9.4,9.3],backgroundColor:(c)=>c.dataIndex===11?'#E8701A':'#FED7AA',borderColor:'#E8701A',borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()},min:5,max:12},x:{ticks:{color:textC()},grid:{color:gridC()}}}}})}
+// ROE/ROCE
+const cr=document.getElementById('roeChart');
+if(cr){new Chart(cr,{type:'line',data:{labels:['FY14','FY15','FY16','FY17','FY18','FY19','FY20','FY21','FY22','FY23','FY24','FY25'],datasets:[
+  {label:'ROCE %',data:[23,25,24,21,18,15,8,6,6,9,14,14],borderColor:'#E8701A',tension:0.3,fill:false},
+  {label:'ROE %',data:[22,23,23,17,15,13,7,8,5,8,12,12],borderColor:'#16A34A',tension:0.3,fill:false}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()}},x:{ticks:{color:textC()},grid:{color:gridC()}}}}})}
+// WC
+const cwc=document.getElementById('wcChart');
+if(cwc){new Chart(cwc,{type:'bar',data:{labels:['FY18','FY19','FY20','FY21','FY22','FY23','FY24','FY25'],datasets:[
+  {label:'DSO',data:[36,35,31,36,38,39,58,56],backgroundColor:'rgba(29,78,216,0.7)'},
+  {label:'DIO',data:[43,46,52,54,64,63,61,64],backgroundColor:'rgba(22,163,74,0.7)'},
+  {label:'DPO',data:[96,106,104,120,113,114,152,142],backgroundColor:'rgba(220,38,38,0.7)'}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()}},x:{ticks:{color:textC()},grid:{color:gridC()}}}}})}
+// Estimates
+const cest=document.getElementById('estChart');
+if(cest){new Chart(cest,{type:'bar',data:{labels:['FY23A','FY24A','FY25A','FY26E','FY27E','FY28E'],datasets:[
+  {label:'Revenue (₹ Cr)',data:[78788,98692,113663,124000,138000,156000],backgroundColor:'rgba(232,112,26,0.7)',yAxisID:'y'},
+  {label:'EPS ×1000',type:'line',data:[1470,2670,3600,3850,5400,6700],borderColor:'#16A34A',backgroundColor:'rgba(22,163,74,0.15)',fill:true,tension:0.3,yAxisID:'y'}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}},tooltip:{callbacks:{label:function(c){if(c.dataset.label.includes('EPS'))return 'EPS: ₹'+(c.raw/1000).toFixed(2);return 'Rev: ₹'+c.raw.toLocaleString()+' Cr';}}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()}},x:{ticks:{color:textC()},grid:{color:gridC()}}}}})}
+// Promoter
+const cpp=document.getElementById('promoChart');
+if(cpp){new Chart(cpp,{type:'line',data:{labels:['Mar-23','Jun-23','Sep-23','Dec-23','Mar-24','Jun-24','Sep-24','Dec-24','Mar-25','Jun-25','Sep-25','Dec-25'],datasets:[{label:'Promoter %',data:[64.77,64.77,64.77,64.79,60.36,60.35,58.12,58.12,58.13,48.60,48.58,48.60],borderColor:'#DC2626',backgroundColor:'rgba(220,38,38,0.1)',fill:true,tension:0.3,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()},min:40,max:70},x:{ticks:{color:textC(),maxRotation:45},grid:{color:gridC()}}}}})}
+// PE Band
+const cpe=document.getElementById('peChart');
+if(cpe){new Chart(cpe,{type:'line',data:{labels:['FY20','FY21','FY22','FY23','FY24','FY25','FY26(Mar)'],datasets:[
+  {label:'Actual PE',data:[32,65,22,40,44,38,35],borderColor:'#E8701A',tension:0.3,borderWidth:3},
+  {label:'3Y Avg (~42x)',data:[42,42,42,42,42,42,42],borderColor:'#16A34A',borderDash:[6,4],borderWidth:2},
+  {label:'Trough (~18x)',data:[18,18,18,18,18,18,18],borderColor:'#DC2626',borderDash:[4,4],borderWidth:2},
+  {label:'Peak (~70x)',data:[70,70,70,70,70,70,70],borderColor:'#D97706',borderDash:[3,3],borderWidth:1}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()},min:0},x:{ticks:{color:textC()},grid:{color:gridC()}}}}})}
+// Capex
+const ccx=document.getElementById('capexChart');
+if(ccx){new Chart(ccx,{type:'bar',data:{labels:['FY18','FY19','FY20','FY21','FY22','FY23','FY24','FY25','FY26E','FY27E'],datasets:[{label:'Capex (₹ Cr)',data:[2100,2200,2300,1600,1500,2000,5100,4500,6000,6000],backgroundColor:(c)=>c.dataIndex>=8?'rgba(29,78,216,0.5)':'rgba(232,112,26,0.8)',borderColor:'#E8701A',borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()}},x:{ticks:{color:textC()},grid:{color:gridC()}}}}})}
+// CFO/PAT
+const ccfo=document.getElementById('cfoPat');
+if(ccfo){new Chart(ccfo,{type:'bar',data:{labels:['FY18','FY19','FY20','FY21','FY22','FY23','FY24','FY25'],datasets:[{label:'CFO/PAT',data:[1.44,2.06,4.91,3.22,2.08,2.78,2.51,1.52],backgroundColor:(c)=>c.raw>=2.0?'rgba(22,163,74,0.75)':'rgba(232,112,26,0.75)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()},min:0,max:6},x:{ticks:{color:textC()},grid:{color:gridC()}}}}})}
+// Ownership
+const co=document.getElementById('ownChart');
+if(co){new Chart(co,{type:'line',data:{labels:['Mar-23','Jun-23','Sep-23','Dec-23','Mar-24','Jun-24','Sep-24','Dec-24','Mar-25','Jun-25','Sep-25','Dec-25'],datasets:[
+  {label:'Promoters %',data:[64.77,64.77,64.77,64.79,60.36,60.35,58.12,58.12,58.13,48.60,48.58,48.60],borderColor:'#E8701A',tension:0.3,fill:false,borderWidth:2.5},
+  {label:'FII %',data:[10.87,10.83,11.41,10.78,12.44,12.88,13.47,14.31,12.42,12.63,11.99,11.75],borderColor:'#1D4ED8',tension:0.3,fill:false},
+  {label:'DII %',data:[14.74,15.12,14.92,15.27,18.15,18.04,19.82,19.20,20.96,20.69,20.98,21.57],borderColor:'#16A34A',tension:0.3,fill:false}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()},min:5,max:70},x:{ticks:{color:textC(),maxRotation:45},grid:{color:gridC()}}}}})}
+// Volume (illustrative)
+const cvol=document.getElementById('volChart');
+if(cvol){new Chart(cvol,{type:'bar',data:{labels:['Jun-25','Jul-25','Aug-25','Sep-25','Oct-25','Nov-25','Dec-25','Jan-26','Feb-26','Mar-26','Apr-26','May-26'],datasets:[{label:'Avg Daily Volume (Lakh shares)',data:[280,220,190,210,230,310,260,200,180,220,240,200],backgroundColor:(c)=>c.raw>270?'rgba(220,38,38,0.7)':'rgba(232,112,26,0.7)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}},tooltip:{callbacks:{label:c=>'~'+c.raw+' Lakh shares/day'}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()}},x:{ticks:{color:textC(),maxRotation:45},grid:{color:gridC()}}}}})}
+// Delivery %
+const cdel=document.getElementById('delivChart');
+if(cdel){new Chart(cdel,{type:'line',data:{labels:['Jun-25','Jul-25','Aug-25','Sep-25','Oct-25','Nov-25','Dec-25','Jan-26','Feb-26','Mar-26','Apr-26','May-26'],datasets:[{label:'Delivery %',data:[42,38,44,46,50,48,52,41,45,49,47,44],borderColor:'#16A34A',backgroundColor:'rgba(22,163,74,0.1)',fill:true,tension:0.4,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()},min:25,max:65,title:{display:true,text:'Delivery %',color:textC()}},x:{ticks:{color:textC(),maxRotation:45},grid:{color:gridC()}}}}})}
+// Technical price chart
+const ctch=document.getElementById('techChart');
+if(ctch){new Chart(ctch,{type:'line',data:{labels:['Mar-24','Apr-24','May-24','Jun-24','Jul-24','Aug-24','Sep-24','Oct-24','Nov-24','Dec-24','Jan-25','Feb-25','Mar-25','Apr-25','May-25','Jun-25','Jul-25','Aug-25','Sep-25','Oct-25','Nov-25','Dec-25','Jan-26','Feb-26','Mar-26'],datasets:[
+  {label:'Price (Approx ₹)',data:[95,100,108,115,118,112,108,120,130,136,128,115,108,112,120,118,112,108,115,120,110,112,115,118,117],borderColor:'#E8701A',tension:0.3,fill:false,borderWidth:2.5,pointRadius:2},
+  {label:'200-EMA (Est.)',data:[88,90,92,95,98,100,102,104,106,108,108,108,108,108,108,108,108,108,108,108,108,108,108,108,108],borderColor:'#16A34A',borderDash:[8,4],tension:0.3,fill:false,borderWidth:2,pointRadius:0},
+  {label:'50-EMA (Est.)',data:[90,94,100,108,112,115,112,110,115,125,130,125,118,113,112,115,114,112,112,113,112,113,114,115,115],borderColor:'#1D4ED8',borderDash:[5,3],tension:0.3,fill:false,borderWidth:1.5,pointRadius:0}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textC()}}},scales:{y:{ticks:{color:textC()},grid:{color:gridC()},min:70,max:150},x:{ticks:{color:textC(),maxRotation:45},grid:{color:gridC()}}}}})}
+function updateColors(){
+  try{Object.values(Chart.instances||{}).forEach(c=>{
+    if(!c)return;
+    if(c.options.scales)Object.values(c.options.scales).forEach(s=>{if(s.ticks)s.ticks.color=textC();if(s.grid)s.grid.color=gridC();if(s.title)s.title.color=textC();});
+    if(c.options.plugins&&c.options.plugins.legend)c.options.plugins.legend.labels.color=textC();
+    c.update();
+  });}catch(e){}
+}
+</script>
+</body>
+</html>
